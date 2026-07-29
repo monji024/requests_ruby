@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>
+  Module: Requests
+  
+    &mdash; Documentation by YARD 0.9.45
+  
+</title>
+
+  <link rel="stylesheet" href="css/style.css" type="text/css">
+
+  <link rel="stylesheet" href="css/common.css" type="text/css">
+
+<script type="text/javascript">
+  pathId = "Requests";
+  relpath = '';
+</script>
+
+
+  <script type="text/javascript" charset="utf-8" src="js/jquery.js"></script>
+
+  <script type="text/javascript" charset="utf-8" src="js/app.js"></script>
+
+
+  </head>
+  <body>
+    <div id="main_progress" aria-hidden="true"></div>
+
+    <div class="nav_wrap">
+      <iframe id="nav" src="class_list.html?1"></iframe>
+      <div id="resizer"></div>
+    </div>
+
+    <div id="main" tabindex="-1">
+      <div id="header">
+        <div id="menu">
+  
+    <a href="_index.html">Index (R)</a> &raquo;
+    
+    
+    <span class="title">Requests</span>
+  
+</div>
+
+        <div id="search">
+  
+    <a class="full_list_link" id="class_list_link"
+        href="class_list.html">
+
+        <svg width="24" height="24">
+          <rect x="0" y="4" width="24" height="4" rx="1" ry="1"></rect>
+          <rect x="0" y="12" width="24" height="4" rx="1" ry="1"></rect>
+          <rect x="0" y="20" width="24" height="4" rx="1" ry="1"></rect>
+        </svg>
+    </a>
+  
+</div>
+        <div class="clear"></div>
+      </div>
+
+      <div id="content"><h1>Module: Requests
+  
+  
+  
+</h1>
+<div class="box_info">
+  
+
+  
+  
+  
+  
+  
+
+  
+
+  
+  <dl>
+    <dt>Defined in:</dt>
+    <dd>lib/requests.rb<span class="defines">,<br>
+  lib/requests/api.rb,<br> lib/requests/auth.rb,<br> lib/requests/utils.rb,<br> lib/requests/models.rb,<br> lib/requests/cookies.rb,<br> lib/requests/version.rb,<br> lib/requests/adapters.rb,<br> lib/requests/sessions.rb,<br> lib/requests/exceptions.rb,<br> lib/requests/structures.rb,<br> lib/requests/status_codes.rb</span>
+
+</dd>
+  </dl>
+  
+</div>
+
+<h2>Defined Under Namespace</h2>
+<p class="children">
+  
+    
+      <strong class="modules">Modules:</strong> <span class='object_link'><a href="Requests/AuthBase.html" title="Requests::AuthBase (module)">AuthBase</a></span>, <span class='object_link'><a href="Requests/Timeoutable.html" title="Requests::Timeoutable (module)">Timeoutable</a></span>, <span class='object_link'><a href="Requests/Utils.html" title="Requests::Utils (module)">Utils</a></span>
+    
+  
+    
+      <strong class="classes">Classes:</strong> <span class='object_link'><a href="Requests/BasicAuth.html" title="Requests::BasicAuth (class)">BasicAuth</a></span>, <span class='object_link'><a href="Requests/BearerAuth.html" title="Requests::BearerAuth (class)">BearerAuth</a></span>, <span class='object_link'><a href="Requests/CIHash.html" title="Requests::CIHash (class)">CIHash</a></span>, <span class='object_link'><a href="Requests/ChunkedEncodingError.html" title="Requests::ChunkedEncodingError (class)">ChunkedEncodingError</a></span>, <span class='object_link'><a href="Requests/ConnectTimeout.html" title="Requests::ConnectTimeout (class)">ConnectTimeout</a></span>, <span class='object_link'><a href="Requests/ConnectionError.html" title="Requests::ConnectionError (class)">ConnectionError</a></span>, <span class='object_link'><a href="Requests/ContentDecodingError.html" title="Requests::ContentDecodingError (class)">ContentDecodingError</a></span>, <span class='object_link'><a href="Requests/DigestAuth.html" title="Requests::DigestAuth (class)">DigestAuth</a></span>, <span class='object_link'><a href="Requests/HTTPAdapter.html" title="Requests::HTTPAdapter (class)">HTTPAdapter</a></span>, <span class='object_link'><a href="Requests/HTTPError.html" title="Requests::HTTPError (class)">HTTPError</a></span>, <span class='object_link'><a href="Requests/InvalidHeader.html" title="Requests::InvalidHeader (class)">InvalidHeader</a></span>, <span class='object_link'><a href="Requests/InvalidJSONError.html" title="Requests::InvalidJSONError (class)">InvalidJSONError</a></span>, <span class='object_link'><a href="Requests/InvalidProxyURL.html" title="Requests::InvalidProxyURL (class)">InvalidProxyURL</a></span>, <span class='object_link'><a href="Requests/InvalidSchema.html" title="Requests::InvalidSchema (class)">InvalidSchema</a></span>, <span class='object_link'><a href="Requests/InvalidURL.html" title="Requests::InvalidURL (class)">InvalidURL</a></span>, <span class='object_link'><a href="Requests/JSONDecodeError.html" title="Requests::JSONDecodeError (class)">JSONDecodeError</a></span>, <span class='object_link'><a href="Requests/Jar.html" title="Requests::Jar (class)">Jar</a></span>, <span class='object_link'><a href="Requests/LookupDict.html" title="Requests::LookupDict (class)">LookupDict</a></span>, <span class='object_link'><a href="Requests/MissingSchema.html" title="Requests::MissingSchema (class)">MissingSchema</a></span>, <span class='object_link'><a href="Requests/PreparedRequest.html" title="Requests::PreparedRequest (class)">PreparedRequest</a></span>, <span class='object_link'><a href="Requests/ProxyError.html" title="Requests::ProxyError (class)">ProxyError</a></span>, <span class='object_link'><a href="Requests/ReadTimeout.html" title="Requests::ReadTimeout (class)">ReadTimeout</a></span>, <span class='object_link'><a href="Requests/RequestException.html" title="Requests::RequestException (class)">RequestException</a></span>, <span class='object_link'><a href="Requests/Response.html" title="Requests::Response (class)">Response</a></span>, <span class='object_link'><a href="Requests/RetryError.html" title="Requests::RetryError (class)">RetryError</a></span>, <span class='object_link'><a href="Requests/SSLError.html" title="Requests::SSLError (class)">SSLError</a></span>, <span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span>, <span class='object_link'><a href="Requests/StreamConsumedError.html" title="Requests::StreamConsumedError (class)">StreamConsumedError</a></span>, <span class='object_link'><a href="Requests/Timeout.html" title="Requests::Timeout (class)">Timeout</a></span>, <span class='object_link'><a href="Requests/TooManyRedirects.html" title="Requests::TooManyRedirects (class)">TooManyRedirects</a></span>, <span class='object_link'><a href="Requests/URLRequired.html" title="Requests::URLRequired (class)">URLRequired</a></span>
+    
+  
+</p>
+
+  
+    <h2>
+      Constant Summary
+      <small><a href="#" class="constants_summary_toggle">collapse</a></small>
+    </h2>
+
+    <dl class="constants">
+      
+        <dt id="CA_FILE-constant" class="">CA_FILE =
+          
+        </dt>
+        <dd><pre class="code"><span class='const'>ENV</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>REQUESTS_CA_FILE</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_expand_path'>expand_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>cacert.pem</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid___dir__'>__dir__</span><span class='rparen'>)</span><span class='rparen'>)</span></pre></dd>
+      
+        <dt id="CookieJar-constant" class="">CookieJar =
+          
+        </dt>
+        <dd><pre class="code"><span class='const'><span class='object_link'><a href="Requests/Jar.html" title="Requests::Jar (class)">Jar</a></span></span></pre></dd>
+      
+        <dt id="VERSION-constant" class="">VERSION =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>1.0.0</span><span class='tstring_end'>&#39;</span></span></pre></dd>
+      
+        <dt id="CaseInsensitiveDict-constant" class="">CaseInsensitiveDict =
+          
+        </dt>
+        <dd><pre class="code"><span class='const'><span class='object_link'><a href="Requests/CIHash.html" title="Requests::CIHash (class)">CIHash</a></span></span></pre></dd>
+      
+        <dt id="STATUS_CODES-constant" class="">STATUS_CODES =
+          
+        </dt>
+        <dd><pre class="code"><span class='lbrace'>{</span><span class='int'>100</span> <span class='op'>=&gt;</span> <span class='symbol'>:continue</span><span class='comma'>,</span><span class='int'>101</span> <span class='op'>=&gt;</span> <span class='symbol'>:switching_protocols</span><span class='comma'>,</span><span class='int'>102</span> <span class='op'>=&gt;</span> <span class='symbol'>:processing</span><span class='comma'>,</span><span class='int'>103</span> <span class='op'>=&gt;</span> <span class='symbol'>:early_hints</span><span class='comma'>,</span><span class='int'>200</span> <span class='op'>=&gt;</span> <span class='symbol'>:ok</span><span class='comma'>,</span><span class='int'>201</span> <span class='op'>=&gt;</span> <span class='symbol'>:created</span><span class='comma'>,</span><span class='int'>202</span> <span class='op'>=&gt;</span> <span class='symbol'>:accepted</span><span class='comma'>,</span><span class='int'>203</span> <span class='op'>=&gt;</span> <span class='symbol'>:non_authoritative_info</span><span class='comma'>,</span><span class='int'>204</span> <span class='op'>=&gt;</span> <span class='symbol'>:no_content</span><span class='comma'>,</span><span class='int'>205</span> <span class='op'>=&gt;</span> <span class='symbol'>:reset_content</span><span class='comma'>,</span><span class='int'>206</span> <span class='op'>=&gt;</span> <span class='symbol'>:partial_content</span><span class='comma'>,</span><span class='int'>207</span> <span class='op'>=&gt;</span> <span class='symbol'>:multi_status</span><span class='comma'>,</span><span class='int'>208</span> <span class='op'>=&gt;</span> <span class='symbol'>:already_reported</span><span class='comma'>,</span><span class='int'>226</span> <span class='op'>=&gt;</span> <span class='symbol'>:im_used</span><span class='comma'>,</span><span class='int'>300</span> <span class='op'>=&gt;</span> <span class='symbol'>:multiple_choices</span><span class='comma'>,</span><span class='int'>301</span> <span class='op'>=&gt;</span> <span class='symbol'>:moved_permanently</span><span class='comma'>,</span><span class='int'>302</span> <span class='op'>=&gt;</span> <span class='symbol'>:found</span><span class='comma'>,</span><span class='int'>303</span> <span class='op'>=&gt;</span> <span class='symbol'>:see_other</span><span class='comma'>,</span><span class='int'>304</span> <span class='op'>=&gt;</span> <span class='symbol'>:not_modified</span><span class='comma'>,</span><span class='int'>305</span> <span class='op'>=&gt;</span> <span class='symbol'>:use_proxy</span><span class='comma'>,</span><span class='int'>307</span> <span class='op'>=&gt;</span> <span class='symbol'>:temporary_redirect</span><span class='comma'>,</span><span class='int'>308</span> <span class='op'>=&gt;</span> <span class='symbol'>:permanent_redirect</span><span class='comma'>,</span><span class='int'>400</span> <span class='op'>=&gt;</span> <span class='symbol'>:bad_request</span><span class='comma'>,</span><span class='int'>401</span> <span class='op'>=&gt;</span> <span class='symbol'>:unauthorized</span><span class='comma'>,</span><span class='int'>402</span> <span class='op'>=&gt;</span> <span class='symbol'>:payment_required</span><span class='comma'>,</span><span class='int'>403</span> <span class='op'>=&gt;</span> <span class='symbol'>:forbidden</span><span class='comma'>,</span><span class='int'>404</span> <span class='op'>=&gt;</span> <span class='symbol'>:not_found</span><span class='comma'>,</span><span class='int'>405</span> <span class='op'>=&gt;</span> <span class='symbol'>:method_not_allowed</span><span class='comma'>,</span><span class='int'>406</span> <span class='op'>=&gt;</span> <span class='symbol'>:not_acceptable</span><span class='comma'>,</span><span class='int'>407</span> <span class='op'>=&gt;</span> <span class='symbol'>:proxy_authentication_required</span><span class='comma'>,</span><span class='int'>408</span> <span class='op'>=&gt;</span> <span class='symbol'>:request_timeout</span><span class='comma'>,</span><span class='int'>409</span> <span class='op'>=&gt;</span> <span class='symbol'>:conflict</span><span class='comma'>,</span><span class='int'>410</span> <span class='op'>=&gt;</span> <span class='symbol'>:gone</span><span class='comma'>,</span><span class='int'>411</span> <span class='op'>=&gt;</span> <span class='symbol'>:length_required</span><span class='comma'>,</span><span class='int'>412</span> <span class='op'>=&gt;</span> <span class='symbol'>:precondition_failed</span><span class='comma'>,</span><span class='int'>413</span> <span class='op'>=&gt;</span> <span class='symbol'>:payload_too_large</span><span class='comma'>,</span><span class='int'>414</span> <span class='op'>=&gt;</span> <span class='symbol'>:uri_too_long</span><span class='comma'>,</span><span class='int'>415</span> <span class='op'>=&gt;</span> <span class='symbol'>:unsupported_media_type</span><span class='comma'>,</span><span class='int'>416</span> <span class='op'>=&gt;</span> <span class='symbol'>:range_not_satisfiable</span><span class='comma'>,</span><span class='int'>417</span> <span class='op'>=&gt;</span> <span class='symbol'>:expectation_failed</span><span class='comma'>,</span><span class='int'>418</span> <span class='op'>=&gt;</span> <span class='symbol'>:im_a_teapot</span><span class='comma'>,</span><span class='int'>421</span> <span class='op'>=&gt;</span> <span class='symbol'>:misdirected_request</span><span class='comma'>,</span><span class='int'>422</span> <span class='op'>=&gt;</span> <span class='symbol'>:unprocessable_entity</span><span class='comma'>,</span><span class='int'>423</span> <span class='op'>=&gt;</span> <span class='symbol'>:locked</span><span class='comma'>,</span><span class='int'>424</span> <span class='op'>=&gt;</span> <span class='symbol'>:failed_dependency</span><span class='comma'>,</span><span class='int'>425</span> <span class='op'>=&gt;</span> <span class='symbol'>:too_early</span><span class='comma'>,</span><span class='int'>426</span> <span class='op'>=&gt;</span> <span class='symbol'>:upgrade_required</span><span class='comma'>,</span><span class='int'>428</span> <span class='op'>=&gt;</span> <span class='symbol'>:precondition_required</span><span class='comma'>,</span><span class='int'>429</span> <span class='op'>=&gt;</span> <span class='symbol'>:too_many_requests</span><span class='comma'>,</span><span class='int'>431</span> <span class='op'>=&gt;</span> <span class='symbol'>:request_header_fields_too_large</span><span class='comma'>,</span><span class='int'>451</span> <span class='op'>=&gt;</span> <span class='symbol'>:unavailable_for_legal_reasons</span><span class='comma'>,</span><span class='int'>500</span> <span class='op'>=&gt;</span> <span class='symbol'>:internal_server_error</span><span class='comma'>,</span><span class='int'>501</span> <span class='op'>=&gt;</span> <span class='symbol'>:not_implemented</span><span class='comma'>,</span><span class='int'>502</span> <span class='op'>=&gt;</span> <span class='symbol'>:bad_gateway</span><span class='comma'>,</span><span class='int'>503</span> <span class='op'>=&gt;</span> <span class='symbol'>:service_unavailable</span><span class='comma'>,</span><span class='int'>504</span> <span class='op'>=&gt;</span> <span class='symbol'>:gateway_timeout</span><span class='comma'>,</span><span class='int'>505</span> <span class='op'>=&gt;</span> <span class='symbol'>:http_version_not_supported</span><span class='comma'>,</span><span class='int'>506</span> <span class='op'>=&gt;</span> <span class='symbol'>:variant_also_negotiates</span><span class='comma'>,</span><span class='int'>507</span> <span class='op'>=&gt;</span> <span class='symbol'>:insufficient_storage</span><span class='comma'>,</span><span class='int'>508</span> <span class='op'>=&gt;</span> <span class='symbol'>:loop_detected</span><span class='comma'>,</span><span class='int'>509</span> <span class='op'>=&gt;</span> <span class='symbol'>:bandwidth_limit_exceeded</span><span class='comma'>,</span><span class='int'>510</span> <span class='op'>=&gt;</span> <span class='symbol'>:not_extended</span><span class='comma'>,</span><span class='int'>511</span> <span class='op'>=&gt;</span> <span class='symbol'>:network_authentication_required</span><span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
+      
+        <dt id="STATUS_ALIASES-constant" class="">STATUS_ALIASES =
+          
+        </dt>
+        <dd><pre class="code"><span class='lbrace'>{</span><span class='label'>okay:</span> <span class='int'>200</span><span class='comma'>,</span><span class='label'>all_ok:</span> <span class='int'>200</span><span class='comma'>,</span><span class='label'>all_good:</span> <span class='int'>200</span><span class='comma'>,</span><span class='label'>request_uri_too_long:</span> <span class='int'>414</span><span class='comma'>,</span><span class='label'>unprocessable:</span> <span class='int'>422</span><span class='comma'>,</span><span class='label'>server_error:</span> <span class='int'>500</span><span class='comma'>,</span><span class='label'>unauthorised:</span> <span class='int'>401</span><span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
+      
+        <dt id="CODES-constant" class="">CODES =
+          
+        </dt>
+        <dd><pre class="code"><span class='const'><span class='object_link'><a href="Requests/LookupDict.html" title="Requests::LookupDict (class)">LookupDict</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/LookupDict.html#initialize-instance_method" title="Requests::LookupDict#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="#STATUS_CODES-constant" title="Requests::STATUS_CODES (constant)">STATUS_CODES</a></span></span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#STATUS_ALIASES-constant" title="Requests::STATUS_ALIASES (constant)">STATUS_ALIASES</a></span></span><span class='rparen'>)</span></pre></dd>
+      
+    </dl>
+  
+
+
+
+
+
+
+
+  
+    <h2>
+      Class Method Summary
+      <small><a href="#" class="summary_toggle">collapse</a></small>
+    </h2>
+
+    <ul class="summary">
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#codes-class_method" title="codes (class method)">.<strong>codes</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#delete-class_method" title="delete (class method)">.<strong>delete</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#download-class_method" title="download (class method)">.<strong>download</strong>(url, to:, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#get-class_method" title="get (class method)">.<strong>get</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#head-class_method" title="head (class method)">.<strong>head</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#options-class_method" title="options (class method)">.<strong>options</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#patch-class_method" title="patch (class method)">.<strong>patch</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#post-class_method" title="post (class method)">.<strong>post</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#put-class_method" title="put (class method)">.<strong>put</strong>(url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#request-class_method" title="request (class method)">.<strong>request</strong>(method, url, **kw)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#session-class_method" title="session (class method)">.<strong>session</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'></div></span>
+  
+</li>
+
+      
+    </ul>
+    
+  
+
+
+
+  <div id="class_method_details" class="method_details_list">
+    <h2>Class Method Details</h2>
+
+    
+      <div class="method_details first">
+  <h3 class="signature first" id="codes-class_method">
+  
+    .<strong>codes</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+28
+29
+30</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/status_codes.rb', line 28</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_codes'>codes</span>
+  <span class='const'><span class='object_link'><a href="#CODES-constant" title="Requests::CODES (constant)">CODES</a></span></span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="delete-class_method">
+  
+    .<strong>delete</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+11</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 11</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>DELETE</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="download-class_method">
+  
+    .<strong>download</strong>(url, to:, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+20
+21
+22
+23
+24</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 20</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_download'>download</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>to:</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_resp'>resp</span> <span class='op'>=</span> <span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_raise_for_status'>raise_for_status</span>
+  <span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_save_to'>save_to</span><span class='lparen'>(</span><span class='id identifier rubyid_to'>to</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="get-class_method">
+  
+    .<strong>get</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+7</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 7</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>GET</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="head-class_method">
+  
+    .<strong>head</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+13
+14
+15
+16</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 13</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_head'>head</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_kw'>kw</span><span class='lbracket'>[</span><span class='symbol'>:allow_redirects</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_kw'>kw</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:allow_redirects</span><span class='comma'>,</span> <span class='kw'>false</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>HEAD</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="options-class_method">
+  
+    .<strong>options</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+12</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 12</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_options'>options</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>OPTIONS</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="patch-class_method">
+  
+    .<strong>patch</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+10</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 10</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_patch'>patch</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>PATCH</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="post-class_method">
+  
+    .<strong>post</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+8</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 8</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_post'>post</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>POST</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="put-class_method">
+  
+    .<strong>put</strong>(url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+9</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 9</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_put'>put</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>PUT</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span><span class='semicolon'>;</span> <span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="request-class_method">
+  
+    .<strong>request</strong>(method, url, **kw)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+4
+5
+6</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 4</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_request'>request</span><span class='lparen'>(</span><span class='id identifier rubyid_method'>method</span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span><span class='period'>.</span><span class='id identifier rubyid_request'><span class='object_link'><a href="Requests/Session.html#request-instance_method" title="Requests::Session#request (method)">request</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_method'>method</span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="session-class_method">
+  
+    .<strong>session</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+17
+18
+19</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 17</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_session'>session</span>
+  <span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+  </div>
+
+</div>
+
+      <div id="footer">
+  Generated on Thu Jul 30 00:53:10 2026 by
+  <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
+  0.9.45 (ruby-3.3.7).
+</div>
+
+    </div>
+  </body>
+</html>
