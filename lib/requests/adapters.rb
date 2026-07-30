@@ -16,23 +16,71 @@ module Requests
       'DELETE' => Net::HTTP::Delete,
       'HEAD' => Net::HTTP::Head,
       'OPTIONS' => Net::HTTP::Options}.freeze
-    attr_accessor :max_retries, :backoff_factor
-    def initialize(max_retries: 0, backoff_factor: 0)
+    attr_accessor :max_retries, :backoff_factor, :status_forcelist
+    def initialize(max_retries: 0, backoff_factor: 0, status_forcelist: [])
       @max_retries = max_retries
       @backoff_factor = backoff_factor
+      @status_forcelist = status_forcelist
+      @pool = {}
     end
     def send_once(meth, url, hdrs, body, timeout, proxies, verify, cert, auth)
       attempt = 0
-      begin
-        do_send(meth, url, hdrs, body, timeout, proxies, verify, cert, auth)
-      rescue Requests::ConnectionError, Requests::ConnectTimeout => e
-        attempt += 1
-        if attempt <= @max_retries && idempotent?(meth)
+      loop do
+        begin
+          r = do_send(meth, url, hdrs, body, timeout, proxies, verify, cert, auth)
+          if @status_forcelist.include?(r.code.to_i) && attempt < @max_retries
+            attempt += 1
+            sleep(@backoff_factor * attempt) if @backoff_factor.to_f > 0
+            next
+          end
+          return r
+        rescue Requests::ConnectionError, Requests::ConnectTimeout => e
+          attempt += 1
+          raise e unless attempt <= @max_retries && idempotent?(meth)
           sleep(@backoff_factor * attempt) if @backoff_factor.to_f > 0
-          retry
         end
-        raise e
       end
+    end
+    def close_pool
+      @pool.each_value { |h| (h.finish if h.started?) rescue nil }
+      @pool.clear
+    end
+    def stream_to(meth, url, hdrs, body, timeout, proxies, verify, cert, auth, io, chunk_size: 65536, progress: nil)
+      u = URI.parse(url)
+      auth.call(hdrs) if auth.respond_to?(:call) && !auth.is_a?(Requests::DigestAuth)
+      open_t, read_t = split_timeout(timeout)
+      http = conn_for(u, proxies, verify, cert, open_t, read_t)
+      klass = METHS[meth] || Net::HTTP::Get
+      req = klass.new(u.request_uri)
+      hdrs.each { |k, v| req[k] = v }
+      req.body = body if body
+      net_resp = nil
+      total = 0
+      begin
+        http.request(req) do |nr|
+          net_resp = nr
+          dec = stream_decoder(nr)
+          nr.read_body do |chunk|
+            piece = dec == :raw ? chunk : dec.inflate(chunk)
+            io.write(piece)
+            total += piece.bytesize
+            progress.call(total, nr.content_length) if progress
+          end
+        end
+      rescue Net::OpenTimeout
+        drop_conn(u, proxies)
+        raise Requests::ConnectTimeout, "connect timeout: #{url}"
+      rescue Net::ReadTimeout
+        drop_conn(u, proxies)
+        raise Requests::ReadTimeout, "read timeout: #{url}"
+      rescue OpenSSL::SSL::SSLError => e
+        drop_conn(u, proxies)
+        raise Requests::SSLError, e.message
+      rescue EOFError, IOError, Errno::ECONNRESET, Errno::EPIPE, SocketError, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT => e
+        drop_conn(u, proxies)
+        raise Requests::ConnectionError, e.message
+      end
+      net_resp
     end
     def decode_body(net_resp)
       raw = net_resp.body
@@ -59,28 +107,60 @@ module Requests
     def do_send(meth, url, hdrs, body, timeout, proxies, verify, cert, auth)
       u = URI.parse(url)
       auth.call(hdrs) if auth.respond_to?(:call) && !auth.is_a?(Requests::DigestAuth)
-      popt = proxy_opts(u, proxies)
       open_t, read_t = split_timeout(timeout)
-      http = Net::HTTP.new(u.host, u.port, *popt)
-      configure_ssl(http, u, verify, cert)
-      http.open_timeout = open_t if open_t
-      http.read_timeout = read_t if read_t
+      http = conn_for(u, proxies, verify, cert, open_t, read_t)
       begin
-        http.start do |h|
-          klass = METHS[meth] || Net::HTTP::Get
-          req = klass.new(u.request_uri)
-          hdrs.each { |k, v| req[k] = v }
-          req.body = body if body
-          h.request(req)
-        end
+        klass = METHS[meth] || Net::HTTP::Get
+        req = klass.new(u.request_uri)
+        hdrs.each { |k, v| req[k] = v }
+        req.body = body if body
+        http.request(req)
       rescue Net::OpenTimeout
+        drop_conn(u, proxies)
         raise Requests::ConnectTimeout, "connect timeout: #{url}"
       rescue Net::ReadTimeout
+        drop_conn(u, proxies)
         raise Requests::ReadTimeout, "read timeout: #{url}"
       rescue OpenSSL::SSL::SSLError => e
+        drop_conn(u, proxies)
         raise Requests::SSLError, e.message
-      rescue SocketError, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT, Errno::ECONNRESET => e
+      rescue EOFError, IOError, Errno::ECONNRESET, Errno::EPIPE, SocketError, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT => e
+        drop_conn(u, proxies)
         raise Requests::ConnectionError, e.message
+      end
+    end
+    def conn_for(u, proxies, verify, cert, ot, rt)
+      key = pool_key(u, proxies)
+      h = @pool[key]
+      if h && h.started?
+        h.open_timeout = ot if ot
+        h.read_timeout = rt if rt
+        return h
+      end
+      popt = proxy_opts(u, proxies)
+      h = Net::HTTP.new(u.host, u.port, *popt)
+      configure_ssl(h, u, verify, cert)
+      h.open_timeout = ot if ot
+      h.read_timeout = rt if rt
+      h.keep_alive_timeout = 30
+      h.start
+      @pool[key] = h
+      h
+    end
+    def drop_conn(u, proxies)
+      key = pool_key(u, proxies)
+      h = @pool.delete(key)
+      (h.finish if h && h.started?) rescue nil
+    end
+    def pool_key(u, proxies)
+      p = proxy_opts(u, proxies)
+      "#{u.scheme}|#{u.host}|#{u.port}|#{p.join(',')}"
+    end
+    def stream_decoder(nr)
+      case nr['content-encoding'].to_s.downcase
+      when 'gzip', 'x-gzip' then Zlib::Inflate.new(32 + Zlib::MAX_WBITS)
+      when 'deflate' then Zlib::Inflate.new
+      else :raw
       end
     end
     def configure_ssl(http, uri, verify, cert)

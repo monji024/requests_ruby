@@ -1,5 +1,46 @@
 # Changelog
 
+<<<<<<< HEAD
+=======
+## 1.0.3
+
+Focused on the two things people actually hit walls on with a stdlib-only
+client: downloading big files without blowing up memory, and cookies that
+behave like cookies instead of a flat global hash.
+
+### Added
+- **Real connection pooling.** `HTTPAdapter` now keeps the underlying
+  `Net::HTTP` connection open and reuses it for subsequent requests to the
+  same host/port/proxy instead of doing a fresh TCP+TLS handshake every
+  single call. Connections are dropped and reopened automatically if the
+  server closes them or an error occurs. `Session#close` now actually
+  closes every pooled connection instead of being a no-op.
+- **`Session#download(url, to:, ...)` / `Requests.download(url, to:, ...)`
+  now streams the response straight to disk in chunks** instead of
+  buffering the whole file in memory first. Options: `chunk_size:`,
+  `resume: true` (sends a `Range` header and appends to a partially
+  downloaded file), `progress: ->(downloaded, total) { ... }`.
+  Handles gzip/deflate on the fly, one chunk at a time.
+- **`Requests::Jar` is now a real, domain-and-path-aware cookie jar**
+  instead of a flat name => value hash. Cookies set by one host are no
+  longer sent to every other host through the same session. Supports
+  `secure`, `http_only`, `expires`/`Max-Age`, explicit `set(name, value,
+  domain:, path:, secure:, http_only:, expires:)`, `for_domain(host)`,
+  and `for_url(url)`.
+- `Jar#save(path)` / `Requests::Jar.load(path)` - persist a cookie jar to
+  a JSON file and load it back later (survives process restarts, useful
+  for scripts that log in once and reuse the session cookies).
+- `HTTPAdapter#status_forcelist` - retry on specific response status codes
+  (e.g. `[502, 503, 504]`), on top of the existing connection-error retries.
+- `Session#put!` / `#patch!` / `#delete!` to match the existing `get!` /
+  `post!` raise-on-error helpers.
+
+### Fixed
+- A custom adapter passed to `Session#mount` with its own `max_retries`,
+  `backoff_factor`, or `status_forcelist` no longer gets silently
+  overwritten back to the session's defaults on the next request.
+
+>>>>>>> cf89f78 (v1.0.3)
 ## 1.0.2
 
 Big cleanup pass. Split the single `lib/requests.rb` file into a proper

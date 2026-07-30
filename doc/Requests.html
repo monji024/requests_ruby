@@ -122,7 +122,7 @@
         <dt id="VERSION-constant" class="">VERSION =
           
         </dt>
-        <dd><pre class="code"><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>1.0.0</span><span class='tstring_end'>&#39;</span></span></pre></dd>
+        <dd><pre class="code"><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>1.0.3</span><span class='tstring_end'>&#39;</span></span></pre></dd>
       
         <dt id="CaseInsensitiveDict-constant" class="">CaseInsensitiveDict =
           
@@ -486,17 +486,13 @@
 
 20
 21
-22
-23
-24</pre>
+22</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/requests/api.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_download'>download</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>to:</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_resp'>resp</span> <span class='op'>=</span> <span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_raise_for_status'>raise_for_status</span>
-  <span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_save_to'>save_to</span><span class='lparen'>(</span><span class='id identifier rubyid_to'>to</span><span class='rparen'>)</span>
+  <span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span><span class='period'>.</span><span class='id identifier rubyid_download'><span class='object_link'><a href="Requests/Session.html#download-instance_method" title="Requests::Session#download (method)">download</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>to:</span> <span class='id identifier rubyid_to'>to</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_kw'>kw</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -730,7 +726,7 @@
 </div>
 
       <div id="footer">
-  Generated on Thu Jul 30 00:53:10 2026 by
+  Generated on Thu Jul 30 23:16:28 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.45 (ruby-3.3.7).
 </div>

@@ -1,0 +1,13 @@
+lib/requests.rb 2be688bb1207c06847bebf9fc7fbf6fbf801066b
+lib/requests/api.rb 8cacf5bb15da22d7b6bec2de453749fdfabfbc2a
+lib/requests/auth.rb 4aa43c06baf698f542b1acf62b61a3b391d53d2a
+lib/requests_ruby.rb b8cd7a149173dc05f21b21bfe80d3b461b0ef831
+lib/requests/utils.rb 3b2abeebd93dd2568c58cac9e58d52edffbaf129
+lib/requests/models.rb e31cf586e018ca331b3ca390e9adce92e392804a
+lib/requests/cookies.rb 86159ae036a3b1e60cdd475a711189286f6ce5fa
+lib/requests/version.rb 6d0e9d4e2786f48dd4356909e6b360b640bf2ef2
+lib/requests/adapters.rb a0cc736cb5de64db1518bbc228e894ccc9913676
+lib/requests/sessions.rb f60a7f5418ef3447918f126e686d16b1d10bf36e
+lib/requests/exceptions.rb eb304672492236f78a1f706fbc39f960cd4c57b3
+lib/requests/structures.rb f3140c266a9de3b1818f15f9825e75044253fe8f
+lib/requests/status_codes.rb a382e13f072e25644aa551e0b33e55b9eae5c147

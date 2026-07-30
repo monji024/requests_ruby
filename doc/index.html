@@ -86,6 +86,8 @@
 <li><a href="#cookies">Cookies</a></li>
 <li><a href="#hooks">Hooks</a></li>
 <li><a href="#streaming--downloads">Streaming &amp; downloads</a></li>
+<li><a href="#downloading-big-files-in-chunks">Downloading big files in chunks</a></li>
+<li><a href="#connection-pooling">Connection pooling</a></li>
 <li><a href="#custom-transport-adapters">Custom transport adapters</a></li>
 <li><a href="#status-codes">Status codes</a></li>
 </ul>
@@ -254,6 +256,21 @@
 <span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_cookies'>cookies</span><span class='period'>.</span><span class='id identifier rubyid_set'>set</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>theme</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>dark</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
 <span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='rparen'>)</span> <span class='comment'># sent automatically on every request through this session
 </span></code></pre>
+<p><code>Requests::Jar</code> is a real cookie jar as of 1.0.3 — it tracks domain, path,
+<code>secure</code>, <code>http_only</code> and expiry per cookie, same as a browser would, so a
+cookie a session picked up from <code>api.example.com</code> won't leak into a request
+to some unrelated host through the same session:</p>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_s'>s</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span>
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com/login</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span> <span class='comment'># server sets a cookie scoped to api.example.com
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://other-service.example</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>  <span class='comment'># that cookie is NOT sent here
+</span>
+<span class='comment'># set one explicitly with full control
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_cookies'>cookies</span><span class='period'>.</span><span class='id identifier rubyid_set'>set</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>session_id</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>abc123</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>domain:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>api.example.com</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>path:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>/</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>secure:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>http_only:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+
+<span class='comment'># save/restore a session&#39;s cookies across process runs
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_cookies'>cookies</span><span class='period'>.</span><span class='id identifier rubyid_save'>save</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>cookies.json</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_cookies'>cookies</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Jar.html" title="Requests::Jar (class)">Jar</a></span></span><span class='period'>.</span><span class='id identifier rubyid_load'><span class='object_link'><a href="Requests/Jar.html#load-class_method" title="Requests::Jar.load (method)">load</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>cookies.json</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+</code></pre>
 <h3 id="Hooks">Hooks</h3>
 <pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_s'>s</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span>
 <span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_hooks'>hooks</span><span class='lbracket'>[</span><span class='symbol'>:response</span><span class='rbracket'>]</span> <span class='op'>&lt;&lt;</span> <span class='tlambda'>-&gt;</span><span class='lparen'>(</span><span class='id identifier rubyid_resp'>resp</span><span class='rparen'>)</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_puts'>puts</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_request'>request</span><span class='lbracket'>[</span><span class='symbol'>:method</span><span class='rbracket'>]</span><span class='embexpr_end'>}</span><span class='tstring_content'> </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_url'>url</span><span class='embexpr_end'>}</span><span class='tstring_content'> -&gt; </span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_resp'>resp</span><span class='period'>.</span><span class='id identifier rubyid_status_code'>status_code</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span> <span class='rbrace'>}</span>
@@ -268,8 +285,43 @@ r.iter_lines { |line| ... }
 Requests.download(&#39;https://example.com/file.zip&#39;, to: &#39;file.zip&#39;)
 </code></pre>
 <blockquote>
-<p>ℹ️ Note: unlike Python's <code>requests</code>, the body is fully read before <code>iter_content</code>/<code>iter_lines</code> yield anything — this library deliberately stays stdlib-only, and true lazy streaming would need extra machinery to keep a <code>net/http</code> connection open across method calls. See <a href="#-known-limitations">Known limitations</a>.</p>
+<p>ℹ️ Note: <code>iter_content</code>/<code>iter_lines</code> on a regular <code>Response</code> still read the whole body first — this library stays stdlib-only, and true lazy streaming for arbitrary responses would need extra machinery to keep a <code>net/http</code> connection open across method calls. See <a href="#-known-limitations">Known limitations</a>. For actual large files, use <code>download</code> below — that one <em>is</em> real chunk-by-chunk streaming straight to disk.</p>
 </blockquote>
+<h3 id="Downloading_big_files_in_chunks">Downloading big files in chunks</h3>
+<p>As of 1.0.3, <code>download</code> doesn't buffer the file in memory at all — it reads
+from the socket in chunks and writes each one straight to disk, decoding
+gzip/deflate on the fly. This is the one to reach for instead of
+<code>Requests.get(url).save_to(path)</code> once files get past a few MB.</p>
+<pre class="code ruby"><code class="ruby"><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_download'><span class='object_link'><a href="Requests.html#download-class_method" title="Requests.download (method)">download</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://example.com/big-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>to:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>big-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+
+<span class='comment'># custom chunk size + a progress callback
+</span><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_download'><span class='object_link'><a href="Requests.html#download-class_method" title="Requests.download (method)">download</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://example.com/big-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>to:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>big-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span>
+  <span class='label'>chunk_size:</span> <span class='int'>65536</span><span class='comma'>,</span>
+  <span class='label'>progress:</span> <span class='tlambda'>-&gt;</span><span class='lparen'>(</span><span class='id identifier rubyid_downloaded'>downloaded</span><span class='comma'>,</span> <span class='id identifier rubyid_total'>total</span><span class='rparen'>)</span> <span class='tlambeg'>{</span> <span class='id identifier rubyid_print'>print</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>\r</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_downloaded'>downloaded</span><span class='embexpr_end'>}</span><span class='tstring_content'>/</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_total'>total</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span> <span class='rbrace'>}</span><span class='rparen'>)</span>
+
+<span class='comment'># resume an interrupted download (sends a Range header, appends to the file)
+</span><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_download'><span class='object_link'><a href="Requests.html#download-class_method" title="Requests.download (method)">download</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://example.com/big-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>to:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>big-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>resume:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+
+<span class='comment'># same thing on a Session, so it reuses the pooled connection and session auth/headers
+</span><span class='id identifier rubyid_s'>s</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span>
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_headers'>headers</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Authorization</span><span class='tstring_end'>&#39;</span></span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Bearer xyz</span><span class='tstring_end'>&#39;</span></span>
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_download'>download</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://example.com/private-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>to:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>private-file.zip</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+</code></pre>
+<h3 id="Connection_pooling">Connection pooling</h3>
+<p>As of 1.0.3, <code>HTTPAdapter</code> keeps the underlying <code>Net::HTTP</code> connection open
+and reuses it for further requests to the same host/port/proxy instead of
+paying for a new TCP+TLS handshake on every single call — this is the same
+idea as <code>urllib3</code>'s connection pool under python's <code>requests</code>. It's
+automatic and requires nothing from you:</p>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_s'>s</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span>
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com/a</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span> <span class='comment'># opens + keeps the connection
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com/b</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span> <span class='comment'># reuses it, no new handshake
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_close'>close</span>                            <span class='comment'># closes every pooled connection when you&#39;re done
+</span></code></pre>
+<p>If a pooled connection goes stale (the server closed it, a timeout, whatever)
+it's transparently dropped and reopened on the next request; combined with
+<code>retries</code>/<code>backoff_factor</code> this makes long-lived sessions much more resilient
+than opening a fresh connection per call.</p>
 <h3 id="Custom_transport_adapters">Custom transport adapters</h3>
 <p>Loosely inspired by Python's <code>Session.mount()</code> / <code>HTTPAdapter</code>:</p>
 <pre class="code ruby"><code class="ruby"><span class='kw'>class</span> <span class='const'>LoggingAdapter</span> <span class='op'>&lt;</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/HTTPAdapter.html" title="Requests::HTTPAdapter (class)">HTTPAdapter</a></span></span>
@@ -309,27 +361,128 @@ Requests.download(&#39;https://example.com/file.zip&#39;, to: &#39;file.zip&#39;
 </tr>
 <tr>
 <td><code>Requests.session</code> → new <code>Session</code></td>
-<td><code>session.get!/post!</code> (raise on error)</td>
+<td><code>session.get!/post!/put!/patch!/delete!</code> (raise on error)</td>
 <td><code>text</code>, <code>content</code>, <code>json</code></td>
 </tr>
 <tr>
-<td><code>Requests.download(url, to:)</code></td>
-<td><code>session.mount(prefix, adapter)</code></td>
+<td><code>Requests.download(url, to:, chunk_size:, resume:, progress:)</code></td>
+<td><code>session.download(url, to:, ...)</code> (same, but reuses the session's pool/auth/headers)</td>
 <td><code>headers</code>, <code>cookies</code></td>
 </tr>
 <tr>
 <td><code>Requests.codes</code></td>
-<td><code>session.hooks[:response]</code></td>
+<td><code>session.mount(prefix, adapter)</code>, <code>session.close</code></td>
 <td><code>elapsed</code>, <code>history</code>, <code>url</code></td>
 </tr>
 <tr>
 <td></td>
-<td><code>session.headers</code>, <code>.cookies</code>, <code>.auth</code>, <code>.proxies</code>, <code>.retries</code></td>
+<td><code>session.hooks[:response]</code></td>
 <td><code>raise_for_status</code>, <code>save_to</code>, <code>links</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>session.headers</code>, <code>.cookies</code>, <code>.auth</code>, <code>.proxies</code>, <code>.retries</code>, <code>.backoff_factor</code>, <code>.status_forcelist</code></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><code>Requests::Jar#save(path)</code> / <code>Requests::Jar.load(path)</code></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><code>HTTPAdapter.new(max_retries:, backoff_factor:, status_forcelist:)</code></td>
+<td></td>
 </tr>
 </tbody>
 </table>
 <p>Every request-level method accepts: <code>params</code>, <code>data</code>, <code>json</code>, <code>headers</code>, <code>cookies</code>, <code>files</code>, <code>auth</code>, <code>timeout</code>, <code>allow_redirects</code>, <code>proxies</code>, <code>verify</code>, <code>cert</code>, <code>hooks</code>, <code>retries</code>.</p>
+<h2 id="Python_parity_cheat_sheet">Python parity cheat sheet</h2>
+<table>
+<thead>
+<tr>
+<th>Python <code>requests</code></th>
+<th><code>requests_ruby</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requests.get(url, params={...})</code></td>
+<td><code>Requests.get(url, params: {...})</code></td>
+</tr>
+<tr>
+<td><code>requests.post(url, json={...})</code></td>
+<td><code>Requests.post(url, json: {...})</code></td>
+</tr>
+<tr>
+<td><code>r.status_code</code></td>
+<td><code>r.status_code</code></td>
+</tr>
+<tr>
+<td><code>r.ok</code></td>
+<td><code>r.ok?</code></td>
+</tr>
+<tr>
+<td><code>r.text</code> / <code>r.content</code></td>
+<td><code>r.text</code> / <code>r.content</code></td>
+</tr>
+<tr>
+<td><code>r.json()</code></td>
+<td><code>r.json</code></td>
+</tr>
+<tr>
+<td><code>r.raise_for_status()</code></td>
+<td><code>r.raise_for_status</code></td>
+</tr>
+<tr>
+<td><code>r.headers['x']</code></td>
+<td><code>r.headers['x']</code> (case-insensitive both ways)</td>
+</tr>
+<tr>
+<td><code>s = requests.Session()</code></td>
+<td><code>s = Requests::Session.new</code></td>
+</tr>
+<tr>
+<td><code>s.mount('https://', adapter)</code></td>
+<td><code>s.mount('https://', adapter)</code></td>
+</tr>
+<tr>
+<td><code>requests.auth.HTTPBasicAuth(u, p)</code></td>
+<td><code>Requests::BasicAuth.new(u, p)</code></td>
+</tr>
+<tr>
+<td><code>requests.exceptions.Timeout</code></td>
+<td><code>Requests::Timeoutable</code> (module, catches both)</td>
+</tr>
+<tr>
+<td><code>r.iter_content(chunk_size=...)</code></td>
+<td><code>r.iter_content(chunk_size: ...)</code></td>
+</tr>
+<tr>
+<td><code>s.cookies.get_dict()</code></td>
+<td><code>s.cookies.to_h</code></td>
+</tr>
+<tr>
+<td>n/a</td>
+<td><code>Requests.download(url, to:, resume:, progress:)</code> — no python equivalent, this one's ours</td>
+</tr>
+</tbody>
+</table>
+<h2 id="Known_limitations">Known limitations</h2>
+<ul>
+<li><code>iter_content</code>/<code>iter_lines</code> on a regular response read the whole body up
+front rather than lazily streaming it off the socket — <code>download</code> (added
+in 1.0.3) is the one that streams for real, use that for big files.</li>
+<li>No HTTP/2, no automatic NTLM/Kerberos/OAuth — bring your own <code>auth:</code>
+object (anything with <code>#call(headers)</code> works) if you need those.</li>
+<li><code>verify: '/path/to/ca.pem'</code> accepts a single bundle file, not a
+directory of certs (<code>Net::HTTP</code> itself only takes <code>ca_file</code> or
+<code>ca_path</code>, and this gem only wires up the former today).</li>
+<li>The connection pool added in 1.0.3 is per-<code>Session</code>/per-<code>HTTPAdapter</code>
+instance and isn't thread-safe for concurrent requests on the <em>same</em>
+<code>Session</code> object — use one <code>Session</code> per thread, or one connection per
+thread, same advice as most connection-pooling HTTP clients.</li>
+</ul>
 <h2 id="__Development">🔧 Development</h2>
 <pre class="code bash"><code class="bash">git clone https://github.com/requests-ruby/requests_ruby.git
 cd requests_ruby
@@ -349,7 +502,7 @@ make build      # build the .gem into pkg/
 <p><a href="LICENSE">MIT</a></p></div></div>
 
       <div id="footer">
-  Generated on Thu Jul 30 00:53:09 2026 by
+  Generated on Thu Jul 30 23:16:28 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.45 (ruby-3.3.7).
 </div>

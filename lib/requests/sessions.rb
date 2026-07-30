@@ -6,7 +6,7 @@ require 'time'
 module Requests
   class Session
     attr_accessor :headers, :cookies, :auth, :params, :proxies, :verify,
-                  :cert, :max_redirects, :timeout, :retries, :backoff_factor
+                  :cert, :max_redirects, :timeout, :retries, :backoff_factor, :status_forcelist
     def initialize
       @headers = Requests::Utils.default_headers
       @cookies = Jar.new
@@ -19,8 +19,10 @@ module Requests
       @timeout = nil
       @retries = 0
       @backoff_factor = 0
+      @status_forcelist = []
       @hooks = { response: [] }
       @adapters = { 'https://' => HTTPAdapter.new, 'http://' => HTTPAdapter.new }
+      @default_adapters = @adapters.values.dup
     end
     def hooks
       @hooks
@@ -41,8 +43,38 @@ module Requests
     end
     def get!(url, **kw); get(url, **kw).raise_for_status; end
     def post!(url, **kw); post(url, **kw).raise_for_status; end
+    def put!(url, **kw); put(url, **kw).raise_for_status; end
+    def patch!(url, **kw); patch(url, **kw).raise_for_status; end
+    def delete!(url, **kw); delete(url, **kw).raise_for_status; end
     def close
+      @adapters.values.uniq.each { |a| a.close_pool if a.respond_to?(:close_pool) }
       true
+    end
+    def download(url, to:, chunk_size: 65536, resume: false, progress: nil, headers: nil, params: nil,
+                 timeout: nil, proxies: nil, verify: nil, cert: nil, auth: nil)
+      validate_url!(url)
+      full_url = build_url(url, merge_hash(@params, params))
+      hdrs = CIHash.new(@headers.to_h)
+      hdrs.merge!(headers)
+      mode = 'wb'
+      if resume && File.exist?(to) && File.size(to) > 0
+        hdrs['Range'] = "bytes=#{File.size(to)}-"
+        mode = 'ab'
+      end
+      adapter = adapter_for(full_url)
+      adapter.max_retries = @retries
+      adapter.backoff_factor = @backoff_factor
+      use_auth = auth || @auth
+      use_auth.call(hdrs) if use_auth.respond_to?(:call) && !use_auth.is_a?(DigestAuth)
+      File.open(to, mode) do |f|
+        net_resp = adapter.stream_to('GET', full_url, hdrs, nil, timeout || @timeout, proxies || @proxies,
+                                      verify.nil? ? @verify : verify, cert || @cert, nil, f,
+                                      chunk_size: chunk_size, progress: progress)
+        unless [200, 206].include?(net_resp.code.to_i)
+          raise Requests::HTTPError, "download failed: #{net_resp.code} for #{full_url}"
+        end
+      end
+      to
     end
     def request(method, url, params: nil, data: nil, json: nil, headers: nil, cookies: nil, files: nil,
                 auth: nil, timeout: nil, allow_redirects: true, proxies: nil, verify: nil, stream: false,
@@ -62,23 +94,26 @@ module Requests
         hdrs.merge!(headers)
         hdrs['Content-Type'] = content_type if content_type && !hdrs.key?('content-type')
         hdrs.delete('Authorization') if redirs > 0 && URI.parse(cur_url).host != original_host
-        jar = merge_jar(@cookies, cookies)
-        hdrs['Cookie'] = jar.to_header unless jar.empty?
+        ck = @cookies.to_header(cur_url)
+        ck = [ck, cookies.map { |k, v| "#{k}=#{v}" }.join('; ')].reject { |x| x.nil? || x.empty? }.join('; ') if cookies
+        hdrs['Cookie'] = ck unless ck.empty?
         adapter = adapter_for(cur_url)
-        adapter.max_retries = retries.nil? ? @retries : retries
-        adapter.backoff_factor = @backoff_factor
+        adapter.max_retries = retries unless retries.nil?
+        adapter.max_retries = @retries if @retries.to_i > 0 && retries.nil? && default_adapter?(adapter)
+        adapter.backoff_factor = @backoff_factor if @backoff_factor.to_f > 0 && default_adapter?(adapter)
+        adapter.status_forcelist = @status_forcelist if !@status_forcelist.empty? && adapter.respond_to?(:status_forcelist=) && default_adapter?(adapter)
         t0 = Time.now
         net_resp = adapter.send_once(cur_method, cur_url, hdrs, body, timeout || @timeout,proxies || @proxies, verify.nil? ? @verify : verify,cert || @cert, use_auth)
         elapsed = Time.now - t0
         resp = to_response(adapter, net_resp, cur_url, elapsed, cur_method, hdrs, body)
-        @cookies.update(net_resp)
+        @cookies.update(net_resp, cur_url)
         resp.cookies = @cookies
         if use_auth.is_a?(DigestAuth) && resp.status_code == 401 && redirs.zero? && hist.empty?
           use_auth.call(hdrs, meth: cur_method, url: cur_url, prev_resp: resp)
           t1 = Time.now
           net_resp = adapter.send_once(cur_method, cur_url, hdrs, body, timeout || @timeout,proxies || @proxies, verify.nil? ? @verify : verify,cert || @cert, nil)
           resp = to_response(adapter, net_resp, cur_url, Time.now - t1, cur_method, hdrs, body)
-          @cookies.update(net_resp)
+          @cookies.update(net_resp, cur_url)
           resp.cookies = @cookies
         end
         hist << resp
@@ -107,6 +142,9 @@ module Requests
       raise Requests::MissingSchema, "invalid url, no scheme: #{url}" unless s.include?('://')
       raise Requests::InvalidSchema, "unsupported scheme: #{url}" unless s =~ %r{\Ahttps?://}
     end
+    def default_adapter?(a)
+      @default_adapters.include?(a)
+    end
     def adapter_for(url)
       match = @adapters.keys.select { |prefix| url.start_with?(prefix) }.max_by(&:length)
       match ? @adapters[match] : @adapters['https://']
@@ -115,12 +153,6 @@ module Requests
       return b unless a
       return a unless b
       a.merge(b)
-    end
-    def merge_jar(session_jar, extra)
-      j = Jar.new
-      session_jar.each { |k, v| j[k] = v }
-      extra&.each { |k, v| j[k] = v }
-      j
     end
     def build_url(base, params)
       return base if params.nil? || (params.respond_to?(:empty?) && params.empty?)

@@ -18,8 +18,6 @@ module Requests
     Session.new
   end
   def self.download(url, to:, **kw)
-    resp = get(url, **kw)
-    resp.raise_for_status
-    resp.save_to(to)
+    Session.new.download(url, to: to, **kw)
   end
 end

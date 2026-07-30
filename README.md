@@ -27,6 +27,8 @@ A zero-dependency, stdlib-only HTTP client for Ruby, modeled closely on Python's
   - [Cookies](#cookies)
   - [Hooks](#hooks)
   - [Streaming & downloads](#streaming--downloads)
+  - [Downloading big files in chunks](#downloading-big-files-in-chunks)
+  - [Connection pooling](#connection-pooling)
   - [Custom transport adapters](#custom-transport-adapters)
   - [Status codes](#status-codes)
 - [API reference](#-api-reference)
@@ -247,6 +249,24 @@ s.cookies.set('theme', 'dark')
 s.get(url) # sent automatically on every request through this session
 ```
 
+`Requests::Jar` is a real cookie jar as of 1.0.3 — it tracks domain, path,
+`secure`, `http_only` and expiry per cookie, same as a browser would, so a
+cookie a session picked up from `api.example.com` won't leak into a request
+to some unrelated host through the same session:
+
+```ruby
+s = Requests::Session.new
+s.get('https://api.example.com/login') # server sets a cookie scoped to api.example.com
+s.get('https://other-service.example')  # that cookie is NOT sent here
+
+# set one explicitly with full control
+s.cookies.set('session_id', 'abc123', domain: 'api.example.com', path: '/', secure: true, http_only: true)
+
+# save/restore a session's cookies across process runs
+s.cookies.save('cookies.json')
+s.cookies = Requests::Jar.load('cookies.json')
+```
+
 ### Hooks
 
 ```ruby
@@ -266,7 +286,51 @@ r.iter_lines { |line| ... }
 Requests.download('https://example.com/file.zip', to: 'file.zip')
 ```
 
-> ℹ️ Note: unlike Python's `requests`, the body is fully read before `iter_content`/`iter_lines` yield anything — this library deliberately stays stdlib-only, and true lazy streaming would need extra machinery to keep a `net/http` connection open across method calls. See [Known limitations](#-known-limitations).
+> ℹ️ Note: `iter_content`/`iter_lines` on a regular `Response` still read the whole body first — this library stays stdlib-only, and true lazy streaming for arbitrary responses would need extra machinery to keep a `net/http` connection open across method calls. See [Known limitations](#-known-limitations). For actual large files, use `download` below — that one *is* real chunk-by-chunk streaming straight to disk.
+
+### Downloading big files in chunks
+
+As of 1.0.3, `download` doesn't buffer the file in memory at all — it reads
+from the socket in chunks and writes each one straight to disk, decoding
+gzip/deflate on the fly. This is the one to reach for instead of
+`Requests.get(url).save_to(path)` once files get past a few MB.
+
+```ruby
+Requests.download('https://example.com/big-file.zip', to: 'big-file.zip')
+
+# custom chunk size + a progress callback
+Requests.download('https://example.com/big-file.zip', to: 'big-file.zip',
+  chunk_size: 65536,
+  progress: ->(downloaded, total) { print "\r#{downloaded}/#{total}" })
+
+# resume an interrupted download (sends a Range header, appends to the file)
+Requests.download('https://example.com/big-file.zip', to: 'big-file.zip', resume: true)
+
+# same thing on a Session, so it reuses the pooled connection and session auth/headers
+s = Requests::Session.new
+s.headers['Authorization'] = 'Bearer xyz'
+s.download('https://example.com/private-file.zip', to: 'private-file.zip')
+```
+
+### Connection pooling
+
+As of 1.0.3, `HTTPAdapter` keeps the underlying `Net::HTTP` connection open
+and reuses it for further requests to the same host/port/proxy instead of
+paying for a new TCP+TLS handshake on every single call — this is the same
+idea as `urllib3`'s connection pool under python's `requests`. It's
+automatic and requires nothing from you:
+
+```ruby
+s = Requests::Session.new
+s.get('https://api.example.com/a') # opens + keeps the connection
+s.get('https://api.example.com/b') # reuses it, no new handshake
+s.close                            # closes every pooled connection when you're done
+```
+
+If a pooled connection goes stale (the server closed it, a timeout, whatever)
+it's transparently dropped and reopened on the next request; combined with
+`retries`/`backoff_factor` this makes long-lived sessions much more resilient
+than opening a fresh connection per call.
 
 ### Custom transport adapters
 
@@ -298,12 +362,50 @@ Requests.codes.im_a_teapot # 418, yes really
 |---|---|---|
 | `Requests.get/post/put/patch/delete/head/options` | `session.get/post/put/patch/delete/head/options` | `status_code`, `status` |
 | `Requests.request(method, url, **opts)` | `session.request(method, url, **opts)` | `ok?`, `redirect?` |
-| `Requests.session` → new `Session` | `session.get!/post!` (raise on error) | `text`, `content`, `json` |
-| `Requests.download(url, to:)` | `session.mount(prefix, adapter)` | `headers`, `cookies` |
-| `Requests.codes` | `session.hooks[:response]` | `elapsed`, `history`, `url` |
-|  | `session.headers`, `.cookies`, `.auth`, `.proxies`, `.retries` | `raise_for_status`, `save_to`, `links` |
+| `Requests.session` → new `Session` | `session.get!/post!/put!/patch!/delete!` (raise on error) | `text`, `content`, `json` |
+| `Requests.download(url, to:, chunk_size:, resume:, progress:)` | `session.download(url, to:, ...)` (same, but reuses the session's pool/auth/headers) | `headers`, `cookies` |
+| `Requests.codes` | `session.mount(prefix, adapter)`, `session.close` | `elapsed`, `history`, `url` |
+|  | `session.hooks[:response]` | `raise_for_status`, `save_to`, `links` |
+|  | `session.headers`, `.cookies`, `.auth`, `.proxies`, `.retries`, `.backoff_factor`, `.status_forcelist` |  |
+|  | `Requests::Jar#save(path)` / `Requests::Jar.load(path)` |  |
+|  | `HTTPAdapter.new(max_retries:, backoff_factor:, status_forcelist:)` |  |
 
 Every request-level method accepts: `params`, `data`, `json`, `headers`, `cookies`, `files`, `auth`, `timeout`, `allow_redirects`, `proxies`, `verify`, `cert`, `hooks`, `retries`.
+
+## Python parity cheat sheet
+
+| Python `requests` | `requests_ruby` |
+|---|---|
+| `requests.get(url, params={...})` | `Requests.get(url, params: {...})` |
+| `requests.post(url, json={...})` | `Requests.post(url, json: {...})` |
+| `r.status_code` | `r.status_code` |
+| `r.ok` | `r.ok?` |
+| `r.text` / `r.content` | `r.text` / `r.content` |
+| `r.json()` | `r.json` |
+| `r.raise_for_status()` | `r.raise_for_status` |
+| `r.headers['x']` | `r.headers['x']` (case-insensitive both ways) |
+| `s = requests.Session()` | `s = Requests::Session.new` |
+| `s.mount('https://', adapter)` | `s.mount('https://', adapter)` |
+| `requests.auth.HTTPBasicAuth(u, p)` | `Requests::BasicAuth.new(u, p)` |
+| `requests.exceptions.Timeout` | `Requests::Timeoutable` (module, catches both) |
+| `r.iter_content(chunk_size=...)` | `r.iter_content(chunk_size: ...)` |
+| `s.cookies.get_dict()` | `s.cookies.to_h` |
+| n/a | `Requests.download(url, to:, resume:, progress:)` — no python equivalent, this one's ours |
+
+## Known limitations
+
+- `iter_content`/`iter_lines` on a regular response read the whole body up
+  front rather than lazily streaming it off the socket — `download` (added
+  in 1.0.3) is the one that streams for real, use that for big files.
+- No HTTP/2, no automatic NTLM/Kerberos/OAuth — bring your own `auth:`
+  object (anything with `#call(headers)` works) if you need those.
+- `verify: '/path/to/ca.pem'` accepts a single bundle file, not a
+  directory of certs (`Net::HTTP` itself only takes `ca_file` or
+  `ca_path`, and this gem only wires up the former today).
+- The connection pool added in 1.0.3 is per-`Session`/per-`HTTPAdapter`
+  instance and isn't thread-safe for concurrent requests on the *same*
+  `Session` object — use one `Session` per thread, or one connection per
+  thread, same advice as most connection-pooling HTTP clients.
 
 
 ## 🔧 Development
