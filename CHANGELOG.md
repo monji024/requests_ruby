@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0
+## 1.0.2
 
 Big cleanup pass. Split the single `lib/requests.rb` file into a proper
 `lib/requests/*` structure, fixed several real bugs, and filled in a bunch
