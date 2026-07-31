@@ -429,6 +429,10 @@ Bug reports and pull requests are welcome. A few ground rules:
 2. Add a test in `spec/requests_spec.rb` for anything you fix or add.
 3. Keep the Python-parity naming where it makes sense, but don't force it where it doesn't fit Ruby idiom (`?`-suffixed predicates, etc.).
 
+## Support the project
+
+If requests_ruby helped you, consider starring the repository ⭐
+
 ## License
 
 [MIT](LICENSE)
