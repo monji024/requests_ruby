@@ -30,6 +30,7 @@ A zero-dependency, stdlib-only HTTP client for Ruby, modeled closely on Python's
   - [Streaming & downloads](#streaming--downloads)
   - [Downloading big files in chunks](#downloading-big-files-in-chunks)
   - [Connection pooling](#connection-pooling)
+  - [HTTP/2](#http2)
   - [Custom transport adapters](#custom-transport-adapters)
   - [Status codes](#status-codes)
 - [API reference](#-api-reference)
@@ -222,12 +223,17 @@ Requests.get(url, timeout: [3, 10])    # [connect, read]
 # retry transient connection errors on idempotent methods (GET/HEAD/OPTIONS/PUT/DELETE)
 s = Requests::Session.new
 s.retries = 3
-s.backoff_factor = 0.5   # sleeps 0.5s, 1s, 1.5s between attempts
+s.backoff_factor = 0.5   # sleeps 0.5s, 1s, 1.5s between attempts, unless...
+s.status_forcelist = [429, 502, 503, 504] # ...also retry these response codes
 s.get(url)
 
 # or per-request
 Requests.get(url, retries: 3)
 ```
+
+A response in `status_forcelist` that comes back with a `Retry-After`
+header (seconds or an HTTP date) is retried after that delay instead of
+the `backoff_factor` formula.
 
 ### Proxies & SSL
 
@@ -236,6 +242,12 @@ Requests.get(url, proxies: { 'http' => 'http://127.0.0.1:8080', 'https' => 'http
 Requests.get(url, verify: false)               # skip cert verification (careful!)
 Requests.get(url, verify: '/path/to/ca.pem')   # custom CA bundle
 ```
+
+By default (`session.trust_env = true`), a `Session` without an explicit
+`proxies:` picks one up from the `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY`
+environment variables (lowercase names also work), same as python
+`requests`. Set `session.trust_env = false` to ignore the environment
+entirely.
 
 A bundled `cacert.pem` (Mozilla's CA bundle) ships with the gem and is used by default. Override it globally with the `REQUESTS_CA_FILE` environment variable.
 
@@ -333,6 +345,28 @@ it's transparently dropped and reopened on the next request; combined with
 `retries`/`backoff_factor` this makes long-lived sessions much more resilient
 than opening a fresh connection per call.
 
+### HTTP/2
+
+As of 1.0.4, `Requests::Http2Adapter` speaks HTTP/2 directly over
+`Socket`/`OpenSSL` - ALPN negotiation, HPACK header compression, and
+stream multiplexing/flow control, all stdlib, no external gem:
+
+```ruby
+s = Requests::Session.new(http2: true)
+s.get('https://api.example.com/a') # negotiates h2 over ALPN, reuses the connection
+s.get('https://api.example.com/b') # same connection, new stream
+
+# or opt in per call on a plain session
+Requests.get('https://api.example.com', http2: true)
+resp = Requests::Session.new.tap(&:http2!).get('https://api.example.com')
+```
+
+If the server doesn't advertise `h2` during the TLS handshake, or the URL
+is plain `http://`, or a proxy is configured, requests on that host
+transparently fall back to the regular `HTTPAdapter` (HTTP/1.1) - you get
+the same `Response` object either way and don't need to know which
+transport actually served the request.
+
 ### Custom transport adapters
 
 Loosely inspired by Python's `Session.mount()` / `HTTPAdapter`:
@@ -363,15 +397,16 @@ Requests.codes.im_a_teapot # 418, yes really
 |---|---|---|
 | `Requests.get/post/put/patch/delete/head/options` | `session.get/post/put/patch/delete/head/options` | `status_code`, `status` |
 | `Requests.request(method, url, **opts)` | `session.request(method, url, **opts)` | `ok?`, `redirect?` |
-| `Requests.session` → new `Session` | `session.get!/post!/put!/patch!/delete!` (raise on error) | `text`, `content`, `json` |
-| `Requests.download(url, to:, chunk_size:, resume:, progress:)` | `session.download(url, to:, ...)` (same, but reuses the session's pool/auth/headers) | `headers`, `cookies` |
-| `Requests.codes` | `session.mount(prefix, adapter)`, `session.close` | `elapsed`, `history`, `url` |
-|  | `session.hooks[:response]` | `raise_for_status`, `save_to`, `links` |
-|  | `session.headers`, `.cookies`, `.auth`, `.proxies`, `.retries`, `.backoff_factor`, `.status_forcelist` |  |
+| `Requests.get!/post!/put!/patch!/delete!/head!/options!` (raise on error) | `session.get!/post!/put!/patch!/delete!/head!/options!` (raise on error) | `text`, `content`, `json` |
+| `Requests.session(**opts)` → new `Session` | `session.mount(prefix, adapter)`, `session.close` | `headers`, `cookies` |
+| `Requests.download(url, to:, chunk_size:, resume:, progress:)` | `session.download(url, to:, ...)` (same, but reuses the session's pool/auth/headers) | `elapsed`, `history`, `url` |
+| `Requests.codes` | `session.http2!`, `Session.new(http2: true)`, or `http2: true` per request | `raise_for_status`, `save_to`, `links` |
+|  | `session.hooks[:response]` |  |
+|  | `session.headers`, `.cookies`, `.auth`, `.proxies`, `.trust_env`, `.retries`, `.backoff_factor`, `.status_forcelist` |  |
 |  | `Requests::Jar#save(path)` / `Requests::Jar.load(path)` |  |
-|  | `HTTPAdapter.new(max_retries:, backoff_factor:, status_forcelist:)` |  |
+|  | `HTTPAdapter.new(max_retries:, backoff_factor:, status_forcelist:)`, `Http2Adapter.new(...)` |  |
 
-Every request-level method accepts: `params`, `data`, `json`, `headers`, `cookies`, `files`, `auth`, `timeout`, `allow_redirects`, `proxies`, `verify`, `cert`, `hooks`, `retries`.
+Every request-level method accepts: `params`, `data`, `json`, `headers`, `cookies`, `files`, `auth`, `timeout`, `allow_redirects`, `proxies`, `verify`, `cert`, `hooks`, `retries`, `http2`.
 
 ## Python parity cheat sheet
 
@@ -398,15 +433,22 @@ Every request-level method accepts: `params`, `data`, `json`, `headers`, `cookie
 - `iter_content`/`iter_lines` on a regular response read the whole body up
   front rather than lazily streaming it off the socket — `download` (added
   in 1.0.3) is the one that streams for real, use that for big files.
-- No HTTP/2, no automatic NTLM/Kerberos/OAuth — bring your own `auth:`
-  object (anything with `#call(headers)` works) if you need those.
+- HTTP/2 (1.0.4) only applies to direct `https://` connections - there's
+  no `h2c` (cleartext HTTP/2) support, and requests through a proxy always
+  use HTTP/1.1. No automatic NTLM/Kerberos/OAuth either — bring your own
+  `auth:` object (anything with `#call(headers)` works) if you need those.
+- The HTTP/2 adapter applies `timeout:` as one coarse deadline around the
+  whole request/response exchange rather than resetting it on every
+  individual socket read the way the HTTP/1.1 adapter's `Net::HTTP`
+  read-timeout does.
 - `verify: '/path/to/ca.pem'` accepts a single bundle file, not a
   directory of certs (`Net::HTTP` itself only takes `ca_file` or
   `ca_path`, and this gem only wires up the former today).
-- The connection pool added in 1.0.3 is per-`Session`/per-`HTTPAdapter`
-  instance and isn't thread-safe for concurrent requests on the *same*
-  `Session` object — use one `Session` per thread, or one connection per
-  thread, same advice as most connection-pooling HTTP clients.
+- The connection pool added in 1.0.3 (HTTP/1.1 and HTTP/2 alike) is per-
+  `Session`/per-adapter instance and isn't thread-safe for concurrent
+  requests on the *same* `Session` object — use one `Session` per thread,
+  or one connection per thread, same advice as most connection-pooling
+  HTTP clients.
 
 
 ## 🔧 Development

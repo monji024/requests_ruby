@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'uri'
+
 module Requests
   module Utils
     module_function
@@ -50,6 +52,22 @@ module Requests
     end
     def looks_like_html?(str)
       !!(str.to_s.lstrip =~ /\A(<!DOCTYPE html|<html)/i)
+    end
+    def env_proxies(url)
+      host = URI.parse(url).host.to_s
+      no_proxy = ENV['NO_PROXY'] || ENV['no_proxy']
+      if no_proxy
+        list = no_proxy.split(',').map { |s| s.strip.downcase }.reject(&:empty?)
+        return {} if list.include?('*') || list.any? { |p| host.downcase == p || host.downcase.end_with?(".#{p.sub(/\A\./, '')}") }
+      end
+      out = {}
+      http = ENV['HTTP_PROXY'] || ENV['http_proxy']
+      https = ENV['HTTPS_PROXY'] || ENV['https_proxy']
+      out['http'] = http if http && !http.empty?
+      out['https'] = https if https && !https.empty?
+      out
+    rescue URI::InvalidURIError
+      {}
     end
   end
 end

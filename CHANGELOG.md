@@ -1,7 +1,36 @@
 # Changelog
 
-<<<<<<< HEAD
-=======
+## 1.0.4
+
+Adds real HTTP/2 support and rounds off a handful of gaps that showed up
+against Python's `requests` (and `requests`+`urllib3`) feature set.
+
+### Added
+- **HTTP/2 support**, implemented from scratch on top of stdlib
+  `Socket`/`OpenSSL` (ALPN negotiation, HPACK header compression with
+  Huffman coding, frame multiplexing, flow control) - no external gems.
+  `Requests::Http2Adapter` is a drop-in `HTTPAdapter` replacement:
+  `Requests::Session.new(http2: true)`, `session.http2!`, or per-call
+  `http2: true` on any request/`download`. Transparently falls back to
+  HTTP/1.1 for plain `http://` URLs, proxied requests, or servers that
+  don't negotiate `h2` over ALPN.
+- `Session#trust_env` (default `true`) - proxies are now picked up from
+  `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` (and lowercase variants) when no
+  explicit `proxies:` is set, matching python `requests`' default
+  behavior. Set `session.trust_env = false` to opt out.
+- Retry backoff now honors a server's `Retry-After` header (seconds or
+  HTTP-date) when retrying a status in `status_forcelist`, instead of
+  always using the fixed `backoff_factor * attempt` formula.
+- `Session#head!` / `#options!` and module-level `Requests.get!` /
+  `#post!` / `#put!` / `#patch!` / `#delete!` / `#head!` / `#options!` -
+  the raise-on-error helpers now cover every verb at both levels.
+- `Requests.session(**opts)` now forwards keyword args (e.g.
+  `Requests.session(http2: true)`) instead of always building a bare
+  `Session.new`.
+
+### Fixed
+- Resolved a leftover unresolved git merge conflict in this file.
+
 ## 1.0.3
 
 Focused on the two things people actually hit walls on with a stdlib-only
@@ -40,7 +69,6 @@ behave like cookies instead of a flat global hash.
   `backoff_factor`, or `status_forcelist` no longer gets silently
   overwritten back to the session's defaults on the next request.
 
->>>>>>> cf89f78 (v1.0.3)
 ## 1.0.2
 
 Big cleanup pass. Split the single `lib/requests.rb` file into a proper

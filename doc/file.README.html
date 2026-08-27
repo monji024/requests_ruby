@@ -63,6 +63,7 @@
 <p>A zero-dependency, stdlib-only HTTP client for Ruby, modeled closely on Python's beloved <a href="https://requests.readthedocs.io/"><code>requests</code></a> library. No <code>Gemfile</code>, no C extensions, no transitive dependency tree — just Ruby's own <code>net/http</code> wrapped in an API that doesn't make you want to throw your laptop.</p>
 <p><a href="https://rubygems.org/gems/requests_ruby"><img src="https://img.shields.io/badge/gem-requests__ruby-red?logo=rubygems" alt="Gem Version" /></a>
 <a href="https://www.ruby-lang.org"><img src="https://img.shields.io/badge/ruby-%3E%3D%202.7-CC342D?logo=ruby" alt="Ruby" /></a>
+<a href="https://rubygems.org/gems/requests_ruby"><img src="https://img.shields.io/gem/dt/requests_ruby" alt="Gem Downloads" /></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
 <a href="requests_ruby.gemspec"><img src="https://img.shields.io/badge/dependencies-zero-brightgreen" alt="Zero Dependencies" /></a></p>
 <hr />
@@ -88,6 +89,7 @@
 <li><a href="#streaming--downloads">Streaming &amp; downloads</a></li>
 <li><a href="#downloading-big-files-in-chunks">Downloading big files in chunks</a></li>
 <li><a href="#connection-pooling">Connection pooling</a></li>
+<li><a href="#http2">HTTP/2</a></li>
 <li><a href="#custom-transport-adapters">Custom transport adapters</a></li>
 <li><a href="#status-codes">Status codes</a></li>
 </ul>
@@ -236,17 +238,26 @@
 <span class='comment'># retry transient connection errors on idempotent methods (GET/HEAD/OPTIONS/PUT/DELETE)
 </span><span class='id identifier rubyid_s'>s</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span>
 <span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_retries'>retries</span> <span class='op'>=</span> <span class='int'>3</span>
-<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_backoff_factor'>backoff_factor</span> <span class='op'>=</span> <span class='float'>0.5</span>   <span class='comment'># sleeps 0.5s, 1s, 1.5s between attempts
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_backoff_factor'>backoff_factor</span> <span class='op'>=</span> <span class='float'>0.5</span>   <span class='comment'># sleeps 0.5s, 1s, 1.5s between attempts, unless...
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_status_forcelist'>status_forcelist</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='int'>429</span><span class='comma'>,</span> <span class='int'>502</span><span class='comma'>,</span> <span class='int'>503</span><span class='comma'>,</span> <span class='int'>504</span><span class='rbracket'>]</span> <span class='comment'># ...also retry these response codes
 </span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='rparen'>)</span>
 
 <span class='comment'># or per-request
 </span><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_get'><span class='object_link'><a href="Requests.html#get-class_method" title="Requests.get (method)">get</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>retries:</span> <span class='int'>3</span><span class='rparen'>)</span>
 </code></pre>
+<p>A response in <code>status_forcelist</code> that comes back with a <code>Retry-After</code>
+header (seconds or an HTTP date) is retried after that delay instead of
+the <code>backoff_factor</code> formula.</p>
 <h3 id="Proxies___SSL">Proxies &amp; SSL</h3>
 <pre class="code ruby"><code class="ruby"><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_get'><span class='object_link'><a href="Requests.html#get-class_method" title="Requests.get (method)">get</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>proxies:</span> <span class='lbrace'>{</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>http</span><span class='tstring_end'>&#39;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>http://127.0.0.1:8080</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https</span><span class='tstring_end'>&#39;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>http://127.0.0.1:8080</span><span class='tstring_end'>&#39;</span></span> <span class='rbrace'>}</span><span class='rparen'>)</span>
 <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_get'><span class='object_link'><a href="Requests.html#get-class_method" title="Requests.get (method)">get</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>verify:</span> <span class='kw'>false</span><span class='rparen'>)</span>               <span class='comment'># skip cert verification (careful!)
 </span><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_get'><span class='object_link'><a href="Requests.html#get-class_method" title="Requests.get (method)">get</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='label'>verify:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>/path/to/ca.pem</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>   <span class='comment'># custom CA bundle
 </span></code></pre>
+<p>By default (<code>session.trust_env = true</code>), a <code>Session</code> without an explicit
+<code>proxies:</code> picks one up from the <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>NO_PROXY</code>
+environment variables (lowercase names also work), same as python
+<code>requests</code>. Set <code>session.trust_env = false</code> to ignore the environment
+entirely.</p>
 <p>A bundled <code>cacert.pem</code> (Mozilla's CA bundle) ships with the gem and is used by default. Override it globally with the <code>REQUESTS_CA_FILE</code> environment variable.</p>
 <h3 id="Cookies">Cookies</h3>
 <pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_r'>r</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_get'><span class='object_link'><a href="Requests.html#get-class_method" title="Requests.get (method)">get</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='rparen'>)</span>
@@ -322,6 +333,23 @@ automatic and requires nothing from you:</p>
 it's transparently dropped and reopened on the next request; combined with
 <code>retries</code>/<code>backoff_factor</code> this makes long-lived sessions much more resilient
 than opening a fresh connection per call.</p>
+<h3 id="HTTP_2">HTTP/2</h3>
+<p>As of 1.0.4, <code>Requests::Http2Adapter</code> speaks HTTP/2 directly over
+<code>Socket</code>/<code>OpenSSL</code> - ALPN negotiation, HPACK header compression, and
+stream multiplexing/flow control, all stdlib, no external gem:</p>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_s'>s</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>http2:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+<span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com/a</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span> <span class='comment'># negotiates h2 over ALPN, reuses the connection
+</span><span class='id identifier rubyid_s'>s</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com/b</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span> <span class='comment'># same connection, new stream
+</span>
+<span class='comment'># or opt in per call on a plain session
+</span><span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='period'>.</span><span class='id identifier rubyid_get'><span class='object_link'><a href="Requests.html#get-class_method" title="Requests.get (method)">get</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>http2:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+<span class='id identifier rubyid_resp'>resp</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/Session.html" title="Requests::Session (class)">Session</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Requests/Session.html#initialize-instance_method" title="Requests::Session#initialize (method)">new</a></span></span><span class='period'>.</span><span class='id identifier rubyid_tap'>tap</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:http2!</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_get'>get</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>https://api.example.com</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+</code></pre>
+<p>If the server doesn't advertise <code>h2</code> during the TLS handshake, or the URL
+is plain <code>http://</code>, or a proxy is configured, requests on that host
+transparently fall back to the regular <code>HTTPAdapter</code> (HTTP/1.1) - you get
+the same <code>Response</code> object either way and don't need to know which
+transport actually served the request.</p>
 <h3 id="Custom_transport_adapters">Custom transport adapters</h3>
 <p>Loosely inspired by Python's <code>Session.mount()</code> / <code>HTTPAdapter</code>:</p>
 <pre class="code ruby"><code class="ruby"><span class='kw'>class</span> <span class='const'>LoggingAdapter</span> <span class='op'>&lt;</span> <span class='const'><span class='object_link'><a href="Requests.html" title="Requests (module)">Requests</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Requests/HTTPAdapter.html" title="Requests::HTTPAdapter (class)">HTTPAdapter</a></span></span>
@@ -360,28 +388,33 @@ than opening a fresh connection per call.</p>
 <td><code>ok?</code>, <code>redirect?</code></td>
 </tr>
 <tr>
-<td><code>Requests.session</code> → new <code>Session</code></td>
-<td><code>session.get!/post!/put!/patch!/delete!</code> (raise on error)</td>
+<td><code>Requests.get!/post!/put!/patch!/delete!/head!/options!</code> (raise on error)</td>
+<td><code>session.get!/post!/put!/patch!/delete!/head!/options!</code> (raise on error)</td>
 <td><code>text</code>, <code>content</code>, <code>json</code></td>
+</tr>
+<tr>
+<td><code>Requests.session(**opts)</code> → new <code>Session</code></td>
+<td><code>session.mount(prefix, adapter)</code>, <code>session.close</code></td>
+<td><code>headers</code>, <code>cookies</code></td>
 </tr>
 <tr>
 <td><code>Requests.download(url, to:, chunk_size:, resume:, progress:)</code></td>
 <td><code>session.download(url, to:, ...)</code> (same, but reuses the session's pool/auth/headers)</td>
-<td><code>headers</code>, <code>cookies</code></td>
-</tr>
-<tr>
-<td><code>Requests.codes</code></td>
-<td><code>session.mount(prefix, adapter)</code>, <code>session.close</code></td>
 <td><code>elapsed</code>, <code>history</code>, <code>url</code></td>
 </tr>
 <tr>
-<td></td>
-<td><code>session.hooks[:response]</code></td>
+<td><code>Requests.codes</code></td>
+<td><code>session.http2!</code>, <code>Session.new(http2: true)</code>, or <code>http2: true</code> per request</td>
 <td><code>raise_for_status</code>, <code>save_to</code>, <code>links</code></td>
 </tr>
 <tr>
 <td></td>
-<td><code>session.headers</code>, <code>.cookies</code>, <code>.auth</code>, <code>.proxies</code>, <code>.retries</code>, <code>.backoff_factor</code>, <code>.status_forcelist</code></td>
+<td><code>session.hooks[:response]</code></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><code>session.headers</code>, <code>.cookies</code>, <code>.auth</code>, <code>.proxies</code>, <code>.trust_env</code>, <code>.retries</code>, <code>.backoff_factor</code>, <code>.status_forcelist</code></td>
 <td></td>
 </tr>
 <tr>
@@ -391,12 +424,12 @@ than opening a fresh connection per call.</p>
 </tr>
 <tr>
 <td></td>
-<td><code>HTTPAdapter.new(max_retries:, backoff_factor:, status_forcelist:)</code></td>
+<td><code>HTTPAdapter.new(max_retries:, backoff_factor:, status_forcelist:)</code>, <code>Http2Adapter.new(...)</code></td>
 <td></td>
 </tr>
 </tbody>
 </table>
-<p>Every request-level method accepts: <code>params</code>, <code>data</code>, <code>json</code>, <code>headers</code>, <code>cookies</code>, <code>files</code>, <code>auth</code>, <code>timeout</code>, <code>allow_redirects</code>, <code>proxies</code>, <code>verify</code>, <code>cert</code>, <code>hooks</code>, <code>retries</code>.</p>
+<p>Every request-level method accepts: <code>params</code>, <code>data</code>, <code>json</code>, <code>headers</code>, <code>cookies</code>, <code>files</code>, <code>auth</code>, <code>timeout</code>, <code>allow_redirects</code>, <code>proxies</code>, <code>verify</code>, <code>cert</code>, <code>hooks</code>, <code>retries</code>, <code>http2</code>.</p>
 <h2 id="Python_parity_cheat_sheet">Python parity cheat sheet</h2>
 <table>
 <thead>
@@ -473,15 +506,22 @@ than opening a fresh connection per call.</p>
 <li><code>iter_content</code>/<code>iter_lines</code> on a regular response read the whole body up
 front rather than lazily streaming it off the socket — <code>download</code> (added
 in 1.0.3) is the one that streams for real, use that for big files.</li>
-<li>No HTTP/2, no automatic NTLM/Kerberos/OAuth — bring your own <code>auth:</code>
-object (anything with <code>#call(headers)</code> works) if you need those.</li>
+<li>HTTP/2 (1.0.4) only applies to direct <code>https://</code> connections - there's
+no <code>h2c</code> (cleartext HTTP/2) support, and requests through a proxy always
+use HTTP/1.1. No automatic NTLM/Kerberos/OAuth either — bring your own
+<code>auth:</code> object (anything with <code>#call(headers)</code> works) if you need those.</li>
+<li>The HTTP/2 adapter applies <code>timeout:</code> as one coarse deadline around the
+whole request/response exchange rather than resetting it on every
+individual socket read the way the HTTP/1.1 adapter's <code>Net::HTTP</code>
+read-timeout does.</li>
 <li><code>verify: '/path/to/ca.pem'</code> accepts a single bundle file, not a
 directory of certs (<code>Net::HTTP</code> itself only takes <code>ca_file</code> or
 <code>ca_path</code>, and this gem only wires up the former today).</li>
-<li>The connection pool added in 1.0.3 is per-<code>Session</code>/per-<code>HTTPAdapter</code>
-instance and isn't thread-safe for concurrent requests on the <em>same</em>
-<code>Session</code> object — use one <code>Session</code> per thread, or one connection per
-thread, same advice as most connection-pooling HTTP clients.</li>
+<li>The connection pool added in 1.0.3 (HTTP/1.1 and HTTP/2 alike) is per-
+<code>Session</code>/per-adapter instance and isn't thread-safe for concurrent
+requests on the <em>same</em> <code>Session</code> object — use one <code>Session</code> per thread,
+or one connection per thread, same advice as most connection-pooling
+HTTP clients.</li>
 </ul>
 <h2 id="__Development">🔧 Development</h2>
 <pre class="code bash"><code class="bash">git clone https://github.com/requests-ruby/requests_ruby.git
@@ -498,13 +538,15 @@ make build      # build the .gem into pkg/
 <li>Add a test in <code>spec/requests_spec.rb</code> for anything you fix or add.</li>
 <li>Keep the Python-parity naming where it makes sense, but don't force it where it doesn't fit Ruby idiom (<code>?</code>-suffixed predicates, etc.).</li>
 </ol>
+<h2 id="Support_the_project">Support the project</h2>
+<p>If requests_ruby helped you, consider starring the repository ⭐</p>
 <h2 id="License">License</h2>
 <p><a href="LICENSE">MIT</a></p></div></div>
 
       <div id="footer">
-  Generated on Thu Jul 30 23:16:28 2026 by
+  Generated on Wed Aug 26 00:22:58 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.7).
+  0.9.45 (ruby-3.1.2).
 </div>
 
     </div>

@@ -6,8 +6,8 @@ require 'time'
 module Requests
   class Session
     attr_accessor :headers, :cookies, :auth, :params, :proxies, :verify,
-                  :cert, :max_redirects, :timeout, :retries, :backoff_factor, :status_forcelist
-    def initialize
+                  :cert, :max_redirects, :timeout, :retries, :backoff_factor, :status_forcelist, :trust_env
+    def initialize(http2: false)
       @headers = Requests::Utils.default_headers
       @cookies = Jar.new
       @auth = nil
@@ -20,15 +20,23 @@ module Requests
       @retries = 0
       @backoff_factor = 0
       @status_forcelist = []
+      @trust_env = true
       @hooks = { response: [] }
-      @adapters = { 'https://' => HTTPAdapter.new, 'http://' => HTTPAdapter.new }
+      @adapters = { 'https://' => http2 ? Http2Adapter.new : HTTPAdapter.new, 'http://' => HTTPAdapter.new }
       @default_adapters = @adapters.values.dup
+      @http2_adapter = http2 ? @adapters['https://'] : nil
     end
     def hooks
       @hooks
     end
     def mount(prefix, adapter)
       @adapters[prefix] = adapter
+      self
+    end
+    def http2!
+      @http2_adapter ||= Http2Adapter.new
+      @adapters['https://'] = @http2_adapter
+      @default_adapters = @adapters.values.dup
       self
     end
     def get(url, **kw); request('GET', url, **kw); end
@@ -46,12 +54,14 @@ module Requests
     def put!(url, **kw); put(url, **kw).raise_for_status; end
     def patch!(url, **kw); patch(url, **kw).raise_for_status; end
     def delete!(url, **kw); delete(url, **kw).raise_for_status; end
+    def head!(url, **kw); head(url, **kw).raise_for_status; end
+    def options!(url, **kw); options(url, **kw).raise_for_status; end
     def close
       @adapters.values.uniq.each { |a| a.close_pool if a.respond_to?(:close_pool) }
       true
     end
     def download(url, to:, chunk_size: 65536, resume: false, progress: nil, headers: nil, params: nil,
-                 timeout: nil, proxies: nil, verify: nil, cert: nil, auth: nil)
+                 timeout: nil, proxies: nil, verify: nil, cert: nil, auth: nil, http2: nil)
       validate_url!(url)
       full_url = build_url(url, merge_hash(@params, params))
       hdrs = CIHash.new(@headers.to_h)
@@ -61,13 +71,13 @@ module Requests
         hdrs['Range'] = "bytes=#{File.size(to)}-"
         mode = 'ab'
       end
-      adapter = adapter_for(full_url)
+      adapter = pick_adapter(full_url, http2)
       adapter.max_retries = @retries
       adapter.backoff_factor = @backoff_factor
       use_auth = auth || @auth
       use_auth.call(hdrs) if use_auth.respond_to?(:call) && !use_auth.is_a?(DigestAuth)
       File.open(to, mode) do |f|
-        net_resp = adapter.stream_to('GET', full_url, hdrs, nil, timeout || @timeout, proxies || @proxies,
+        net_resp = adapter.stream_to('GET', full_url, hdrs, nil, timeout || @timeout, effective_proxies(full_url, proxies),
                                       verify.nil? ? @verify : verify, cert || @cert, nil, f,
                                       chunk_size: chunk_size, progress: progress)
         unless [200, 206].include?(net_resp.code.to_i)
@@ -78,7 +88,7 @@ module Requests
     end
     def request(method, url, params: nil, data: nil, json: nil, headers: nil, cookies: nil, files: nil,
                 auth: nil, timeout: nil, allow_redirects: true, proxies: nil, verify: nil, stream: false,
-                cert: nil, hooks: nil, retries: nil)
+                cert: nil, hooks: nil, retries: nil, http2: nil)
       validate_url!(url)
       use_auth = auth || @auth
       merged_params = merge_hash(@params, params)
@@ -97,13 +107,14 @@ module Requests
         ck = @cookies.to_header(cur_url)
         ck = [ck, cookies.map { |k, v| "#{k}=#{v}" }.join('; ')].reject { |x| x.nil? || x.empty? }.join('; ') if cookies
         hdrs['Cookie'] = ck unless ck.empty?
-        adapter = adapter_for(cur_url)
+        adapter = pick_adapter(cur_url, http2)
         adapter.max_retries = retries unless retries.nil?
         adapter.max_retries = @retries if @retries.to_i > 0 && retries.nil? && default_adapter?(adapter)
         adapter.backoff_factor = @backoff_factor if @backoff_factor.to_f > 0 && default_adapter?(adapter)
         adapter.status_forcelist = @status_forcelist if !@status_forcelist.empty? && adapter.respond_to?(:status_forcelist=) && default_adapter?(adapter)
+        eff_proxies = effective_proxies(cur_url, proxies)
         t0 = Time.now
-        net_resp = adapter.send_once(cur_method, cur_url, hdrs, body, timeout || @timeout,proxies || @proxies, verify.nil? ? @verify : verify,cert || @cert, use_auth)
+        net_resp = adapter.send_once(cur_method, cur_url, hdrs, body, timeout || @timeout, eff_proxies, verify.nil? ? @verify : verify,cert || @cert, use_auth)
         elapsed = Time.now - t0
         resp = to_response(adapter, net_resp, cur_url, elapsed, cur_method, hdrs, body)
         @cookies.update(net_resp, cur_url)
@@ -111,7 +122,7 @@ module Requests
         if use_auth.is_a?(DigestAuth) && resp.status_code == 401 && redirs.zero? && hist.empty?
           use_auth.call(hdrs, meth: cur_method, url: cur_url, prev_resp: resp)
           t1 = Time.now
-          net_resp = adapter.send_once(cur_method, cur_url, hdrs, body, timeout || @timeout,proxies || @proxies, verify.nil? ? @verify : verify,cert || @cert, nil)
+          net_resp = adapter.send_once(cur_method, cur_url, hdrs, body, timeout || @timeout, eff_proxies, verify.nil? ? @verify : verify,cert || @cert, nil)
           resp = to_response(adapter, net_resp, cur_url, Time.now - t1, cur_method, hdrs, body)
           @cookies.update(net_resp, cur_url)
           resp.cookies = @cookies
@@ -148,6 +159,19 @@ module Requests
     def adapter_for(url)
       match = @adapters.keys.select { |prefix| url.start_with?(prefix) }.max_by(&:length)
       match ? @adapters[match] : @adapters['https://']
+    end
+    def pick_adapter(url, http2)
+      return adapter_for(url) unless http2 == true
+      unless @http2_adapter
+        @http2_adapter = Http2Adapter.new
+        @default_adapters << @http2_adapter
+      end
+      @http2_adapter
+    end
+    def effective_proxies(url, proxies)
+      p = proxies || @proxies
+      return p if p && !p.empty?
+      @trust_env ? Requests::Utils.env_proxies(url) : (p || {})
     end
     def merge_hash(a, b)
       return b unless a

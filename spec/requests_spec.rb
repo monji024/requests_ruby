@@ -157,3 +157,160 @@ class SessionInternalsTest < Minitest::Test
     assert_raises(Requests::InvalidSchema) { @session.send(:validate_url!, 'ftp://example.com/foo') }
   end
 end
+
+class HPACKTest < Minitest::Test
+  def test_huffman_round_trip
+    ['', 'a', '/', 'https', 'example.com', 'application/json; charset=utf-8', 'x' * 500].each do |s|
+      assert_equal s, Requests::HPACK::Huffman.decode(Requests::HPACK::Huffman.encode(s))
+    end
+  end
+  def test_encoder_decoder_round_trip
+    headers = [
+      [':method', 'GET'], [':scheme', 'https'], [':path', '/a/b?x=1'], [':authority', 'example.com'],
+      ['user-agent', 'requests_ruby/1.0.4'], ['accept', '*/*'], ['x-custom', 'hello world 123']
+    ]
+    blob = Requests::HPACK::Encoder.new.encode(headers)
+    assert_equal headers, Requests::HPACK::Decoder.new.decode(blob)
+  end
+  def test_decoder_handles_indexed_static_entry
+    blob = Requests::HPACK::Integer.encode(2, 7, 0x80)
+    assert_equal [[':method', 'GET']], Requests::HPACK::Decoder.new.decode(blob)
+  end
+  def test_decoder_tracks_dynamic_table_across_calls
+    dec = Requests::HPACK::Decoder.new
+    literal_with_indexing = [0x40].pack('C') + [0x0c].pack('C') + 'x-request-id' + [0x06].pack('C') + 'abc123'
+    assert_equal [['x-request-id', 'abc123']], dec.decode(literal_with_indexing)
+    idx = Requests::HPACK::Integer.encode(62, 7, 0x80)
+    assert_equal [['x-request-id', 'abc123']], dec.decode(idx)
+  end
+end
+
+class Http2AdapterTest < Minitest::Test
+  def setup
+    @adapter = Requests::Http2Adapter.new
+  end
+  def test_non_https_delegates_to_http1_fallback
+    refute @adapter.send(:usable?, URI.parse('http://example.com'), {})
+  end
+  def test_proxied_https_delegates_to_http1_fallback
+    refute @adapter.send(:usable?, URI.parse('https://example.com'), { 'https' => 'http://127.0.0.1:8080' })
+  end
+  def test_plain_https_is_usable
+    assert @adapter.send(:usable?, URI.parse('https://example.com'), {})
+  end
+  def test_build_headers_uses_pseudo_headers_and_strips_host
+    hdrs = Requests::CIHash.new('Host' => 'ignored.example.com', 'Accept' => '*/*')
+    list = @adapter.send(:build_headers, 'get', URI.parse('https://example.com/x?y=1'), hdrs)
+    assert_equal [':method', 'GET'], list[0]
+    assert_equal [':scheme', 'https'], list[1]
+    assert_equal [':path', '/x?y=1'], list[2]
+    assert_equal [':authority', 'example.com'], list[3]
+    refute list.any? { |k, _| k.to_s.downcase == 'host' }
+    assert_includes list, ['Accept', '*/*']
+  end
+  def test_retry_delay_prefers_numeric_retry_after_header
+    resp = Requests::Http2Response.new([[':status', '429'], ['retry-after', '2']], '')
+    assert_equal 2, @adapter.send(:retry_delay, resp, 1)
+  end
+  def test_retry_delay_falls_back_to_backoff_factor
+    @adapter.backoff_factor = 0.5
+    resp = Requests::Http2Response.new([[':status', '503']], '')
+    assert_in_delta 1.0, @adapter.send(:retry_delay, resp, 2), 0.001
+  end
+end
+
+class Http2ResponseTest < Minitest::Test
+  def test_exposes_status_headers_and_body
+    r = Requests::Http2Response.new([[':status', '200'], ['content-type', 'text/plain'], ['set-cookie', 'a=1'], ['set-cookie', 'b=2']], 'hi')
+    assert_equal '200', r.code
+    assert_equal 'text/plain', r['content-type']
+    assert_equal 'hi', r.body
+    assert_equal ['a=1', 'b=2'], r.get_fields('set-cookie')
+    assert_equal 'Ok', r.message
+  end
+end
+
+class SessionHttp2Test < Minitest::Test
+  def test_session_defaults_to_http1
+    s = Requests::Session.new
+    assert_instance_of Requests::HTTPAdapter, s.send(:adapter_for, 'https://example.com')
+  end
+  def test_session_can_be_constructed_with_http2
+    s = Requests::Session.new(http2: true)
+    assert_instance_of Requests::Http2Adapter, s.send(:adapter_for, 'https://example.com')
+  end
+  def test_http2_bang_swaps_the_default_https_adapter
+    s = Requests::Session.new
+    s.http2!
+    assert_instance_of Requests::Http2Adapter, s.send(:adapter_for, 'https://example.com')
+  end
+  def test_pick_adapter_honors_per_call_override
+    s = Requests::Session.new
+    adapter = s.send(:pick_adapter, 'https://example.com', true)
+    assert_instance_of Requests::Http2Adapter, adapter
+    assert_same adapter, s.send(:pick_adapter, 'https://example.com', true)
+  end
+end
+
+class TrustEnvTest < Minitest::Test
+  def test_env_proxies_reads_standard_vars
+    with_env('HTTPS_PROXY' => 'http://proxy.local:8080', 'NO_PROXY' => nil) do
+      assert_equal({ 'https' => 'http://proxy.local:8080' }, Requests::Utils.env_proxies('https://example.com'))
+    end
+  end
+  def test_env_proxies_respects_no_proxy_suffix_match
+    with_env('HTTPS_PROXY' => 'http://proxy.local:8080', 'NO_PROXY' => 'example.com') do
+      assert_equal({}, Requests::Utils.env_proxies('https://api.example.com'))
+    end
+  end
+  def test_session_effective_proxies_falls_back_to_env_when_trusted
+    s = Requests::Session.new
+    with_env('HTTPS_PROXY' => 'http://proxy.local:8080', 'NO_PROXY' => nil) do
+      assert_equal({ 'https' => 'http://proxy.local:8080' }, s.send(:effective_proxies, 'https://example.com', nil))
+    end
+  end
+  def test_session_effective_proxies_ignores_env_when_untrusted
+    s = Requests::Session.new
+    s.trust_env = false
+    with_env('HTTPS_PROXY' => 'http://proxy.local:8080') do
+      assert_equal({}, s.send(:effective_proxies, 'https://example.com', nil))
+    end
+  end
+  private
+  def with_env(vars)
+    prev = vars.keys.to_h { |k| [k, ENV[k]] }
+    vars.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+    yield
+  ensure
+    prev.each { |k, v| v.nil? ? ENV.delete(k) : ENV[k] = v }
+  end
+end
+
+class RetryAfterTest < Minitest::Test
+  def test_http_adapter_retry_delay_prefers_retry_after_header
+    a = Requests::HTTPAdapter.new
+    fake = Object.new
+    def fake.[](k); k == 'retry-after' ? '3' : nil; end
+    assert_equal 3, a.send(:retry_delay, fake, 1)
+  end
+  def test_http_adapter_retry_delay_falls_back_to_backoff
+    a = Requests::HTTPAdapter.new(backoff_factor: 0.25)
+    fake = Object.new
+    def fake.[](_k); nil; end
+    assert_in_delta 0.75, a.send(:retry_delay, fake, 3), 0.001
+  end
+end
+
+class ApiBangMethodsTest < Minitest::Test
+  def test_module_level_bang_methods_exist
+    %i[get! post! put! patch! delete! head! options!].each do |m|
+      assert_respond_to Requests, m
+    end
+  end
+  def test_session_bang_methods_exist
+    s = Requests::Session.new
+    %i[get! post! put! patch! delete! head! options!].each do |m|
+      assert_respond_to s, m
+    end
+  end
+end

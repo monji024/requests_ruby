@@ -363,15 +363,15 @@
       <pre class="lines">
 
 
-20
 21
 22
 23
 24
-25</pre>
+25
+26</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 20</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 21</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>max_retries:</span> <span class='int'>0</span><span class='comma'>,</span> <span class='label'>backoff_factor:</span> <span class='int'>0</span><span class='comma'>,</span> <span class='label'>status_forcelist:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='ivar'>@max_retries</span> <span class='op'>=</span> <span class='id identifier rubyid_max_retries'>max_retries</span>
@@ -415,12 +415,12 @@
       <pre class="lines">
 
 
-19
 20
-21</pre>
+21
+22</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 19</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_backoff_factor'>backoff_factor</span>
   <span class='ivar'>@backoff_factor</span>
@@ -456,12 +456,12 @@
       <pre class="lines">
 
 
-19
 20
-21</pre>
+21
+22</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 19</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_max_retries'>max_retries</span>
   <span class='ivar'>@max_retries</span>
@@ -497,12 +497,12 @@
       <pre class="lines">
 
 
-19
 20
-21</pre>
+21
+22</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 19</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_status_forcelist'>status_forcelist</span>
   <span class='ivar'>@status_forcelist</span>
@@ -534,13 +534,13 @@
       <pre class="lines">
 
 
-44
 45
 46
-47</pre>
+47
+48</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 44</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 45</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_close_pool'>close_pool</span>
   <span class='ivar'>@pool</span><span class='period'>.</span><span class='id identifier rubyid_each_value'>each_value</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_h'>h</span><span class='op'>|</span> <span class='lparen'>(</span><span class='id identifier rubyid_h'>h</span><span class='period'>.</span><span class='id identifier rubyid_finish'>finish</span> <span class='kw'>if</span> <span class='id identifier rubyid_h'>h</span><span class='period'>.</span><span class='id identifier rubyid_started?'>started?</span><span class='rparen'>)</span> <span class='kw'>rescue</span> <span class='kw'>nil</span> <span class='rbrace'>}</span>
@@ -566,7 +566,6 @@
       <pre class="lines">
 
 
-85
 86
 87
 88
@@ -583,10 +582,11 @@
 99
 100
 101
-102</pre>
+102
+103</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 85</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 86</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_decode_body'>decode_body</span><span class='lparen'>(</span><span class='id identifier rubyid_net_resp'>net_resp</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raw'>raw</span> <span class='op'>=</span> <span class='id identifier rubyid_net_resp'>net_resp</span><span class='period'>.</span><span class='id identifier rubyid_body'>body</span>
@@ -626,7 +626,6 @@
       <pre class="lines">
 
 
-26
 27
 28
 29
@@ -643,10 +642,11 @@
 40
 41
 42
-43</pre>
+43
+44</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 26</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 27</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_send_once'>send_once</span><span class='lparen'>(</span><span class='id identifier rubyid_meth'>meth</span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='id identifier rubyid_hdrs'>hdrs</span><span class='comma'>,</span> <span class='id identifier rubyid_body'>body</span><span class='comma'>,</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span> <span class='id identifier rubyid_proxies'>proxies</span><span class='comma'>,</span> <span class='id identifier rubyid_verify'>verify</span><span class='comma'>,</span> <span class='id identifier rubyid_cert'>cert</span><span class='comma'>,</span> <span class='id identifier rubyid_auth'>auth</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_attempt'>attempt</span> <span class='op'>=</span> <span class='int'>0</span>
@@ -655,7 +655,7 @@
       <span class='id identifier rubyid_r'>r</span> <span class='op'>=</span> <span class='id identifier rubyid_do_send'>do_send</span><span class='lparen'>(</span><span class='id identifier rubyid_meth'>meth</span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='id identifier rubyid_hdrs'>hdrs</span><span class='comma'>,</span> <span class='id identifier rubyid_body'>body</span><span class='comma'>,</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span> <span class='id identifier rubyid_proxies'>proxies</span><span class='comma'>,</span> <span class='id identifier rubyid_verify'>verify</span><span class='comma'>,</span> <span class='id identifier rubyid_cert'>cert</span><span class='comma'>,</span> <span class='id identifier rubyid_auth'>auth</span><span class='rparen'>)</span>
       <span class='kw'>if</span> <span class='ivar'>@status_forcelist</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_r'>r</span><span class='period'>.</span><span class='id identifier rubyid_code'>code</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_attempt'>attempt</span> <span class='op'>&lt;</span> <span class='ivar'>@max_retries</span>
         <span class='id identifier rubyid_attempt'>attempt</span> <span class='op'>+=</span> <span class='int'>1</span>
-        <span class='id identifier rubyid_sleep'>sleep</span><span class='lparen'>(</span><span class='ivar'>@backoff_factor</span> <span class='op'>*</span> <span class='id identifier rubyid_attempt'>attempt</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='ivar'>@backoff_factor</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span> <span class='op'>&gt;</span> <span class='int'>0</span>
+        <span class='id identifier rubyid_sleep'>sleep</span><span class='lparen'>(</span><span class='id identifier rubyid_retry_delay'>retry_delay</span><span class='lparen'>(</span><span class='id identifier rubyid_r'>r</span><span class='comma'>,</span> <span class='id identifier rubyid_attempt'>attempt</span><span class='rparen'>)</span><span class='rparen'>)</span>
         <span class='kw'>next</span>
       <span class='kw'>end</span>
       <span class='kw'>return</span> <span class='id identifier rubyid_r'>r</span>
@@ -686,7 +686,6 @@
       <pre class="lines">
 
 
-48
 49
 50
 51
@@ -722,10 +721,11 @@
 81
 82
 83
-84</pre>
+84
+85</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 48</span>
+      <pre class="code"><span class="info file"># File 'lib/requests/adapters.rb', line 49</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stream_to'>stream_to</span><span class='lparen'>(</span><span class='id identifier rubyid_meth'>meth</span><span class='comma'>,</span> <span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='id identifier rubyid_hdrs'>hdrs</span><span class='comma'>,</span> <span class='id identifier rubyid_body'>body</span><span class='comma'>,</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='comma'>,</span> <span class='id identifier rubyid_proxies'>proxies</span><span class='comma'>,</span> <span class='id identifier rubyid_verify'>verify</span><span class='comma'>,</span> <span class='id identifier rubyid_cert'>cert</span><span class='comma'>,</span> <span class='id identifier rubyid_auth'>auth</span><span class='comma'>,</span> <span class='id identifier rubyid_io'>io</span><span class='comma'>,</span> <span class='label'>chunk_size:</span> <span class='int'>65536</span><span class='comma'>,</span> <span class='label'>progress:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_u'>u</span> <span class='op'>=</span> <span class='const'>URI</span><span class='period'>.</span><span class='id identifier rubyid_parse'>parse</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='rparen'>)</span>
@@ -774,9 +774,9 @@
 </div>
 
       <div id="footer">
-  Generated on Thu Jul 30 23:16:28 2026 by
+  Generated on Wed Aug 26 00:23:01 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
-  0.9.45 (ruby-3.3.7).
+  0.9.45 (ruby-3.1.2).
 </div>
 
     </div>

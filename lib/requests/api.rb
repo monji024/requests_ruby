@@ -14,8 +14,15 @@ module Requests
     kw[:allow_redirects] = kw.fetch(:allow_redirects, false)
     request('HEAD', url, **kw)
   end
-  def self.session
-    Session.new
+  def self.get!(url, **kw); get(url, **kw).raise_for_status; end
+  def self.post!(url, **kw); post(url, **kw).raise_for_status; end
+  def self.put!(url, **kw); put(url, **kw).raise_for_status; end
+  def self.patch!(url, **kw); patch(url, **kw).raise_for_status; end
+  def self.delete!(url, **kw); delete(url, **kw).raise_for_status; end
+  def self.head!(url, **kw); head(url, **kw).raise_for_status; end
+  def self.options!(url, **kw); options(url, **kw).raise_for_status; end
+  def self.session(**kw)
+    Session.new(**kw)
   end
   def self.download(url, to:, **kw)
     Session.new.download(url, to: to, **kw)

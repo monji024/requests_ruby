@@ -5,6 +5,7 @@ require 'openssl'
 require 'uri'
 require 'zlib'
 require 'stringio'
+require 'time'
 
 module Requests
   class HTTPAdapter
@@ -30,7 +31,7 @@ module Requests
           r = do_send(meth, url, hdrs, body, timeout, proxies, verify, cert, auth)
           if @status_forcelist.include?(r.code.to_i) && attempt < @max_retries
             attempt += 1
-            sleep(@backoff_factor * attempt) if @backoff_factor.to_f > 0
+            sleep(retry_delay(r, attempt))
             next
           end
           return r
@@ -103,6 +104,19 @@ module Requests
     private
     def idempotent?(meth)
       %w[GET HEAD OPTIONS PUT DELETE].include?(meth.to_s.upcase)
+    end
+    def retry_delay(resp, attempt)
+      ra = resp['retry-after']
+      if ra
+        return ra.to_i if ra =~ /\A\d+\z/
+        begin
+          d = Time.httpdate(ra) - Time.now
+          return d.positive? ? d : 0
+        rescue ArgumentError
+          nil
+        end
+      end
+      @backoff_factor.to_f > 0 ? @backoff_factor * attempt : 0
     end
     def do_send(meth, url, hdrs, body, timeout, proxies, verify, cert, auth)
       u = URI.parse(url)
